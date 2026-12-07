@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type Prisma, Role, type User } from "@prisma/client";
+import { visiblePatientsWhere } from "@/lib/patient-access";
 import { prisma } from "@/lib/prisma";
 import { normalizePhone } from "@/lib/sms/phone";
 import { PORTAL_ROLES } from "@/lib/roles";
@@ -50,20 +51,16 @@ export async function isParticipant(conversationId: string, userId: string) {
 }
 
 /**
- * Who `me` may add to conversations. Patients reach only their own doctors and doctors only their
- * own patients; admins and the staff roles work across the whole clinic, so they can reach anyone.
+ * Who `me` may add to conversations. Patients reach only their own doctors, doctors only their own
+ * patients and pharmacists only patients who bought from them; admins, nurses and the front desk
+ * work across the whole clinic, so they can reach anyone.
  */
 export function contactsWhere(me: Pick<User, "id" | "role">): Prisma.UserWhereInput {
   const base: Prisma.UserWhereInput = { isActive: true, id: { not: me.id } };
   if (me.role === Role.PATIENT) return { ...base, role: Role.DOCTOR, doctorAppointments: { some: { patientId: me.id } } };
-  if (me.role !== Role.DOCTOR) return base;
-  return {
-    ...base,
-    OR: [
-      { role: { not: Role.PATIENT } },
-      { role: Role.PATIENT, patientAppointments: { some: { doctorId: me.id } } },
-    ],
-  };
+  const patients = visiblePatientsWhere(me);
+  if (!patients) return base;
+  return { ...base, OR: [{ role: { not: Role.PATIENT } }, patients] };
 }
 
 export async function chatContacts(me: Pick<User, "id" | "role">): Promise<ChatUser[]> {

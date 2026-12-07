@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { AppointmentStatus, type NotificationType, Role, VisitType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
+import { canSeePatient } from "@/lib/patient-access";
 import { PORTAL_TOKEN, notifyRoles, notifyUsers } from "@/lib/notifications";
 import { FRONT_DESK_ROLES } from "@/lib/roles";
 import { queueSms } from "@/lib/sms";
@@ -134,6 +135,10 @@ export async function scheduleAppointment(formData: FormData): Promise<ActionRes
   ]);
   if (!patient) return { ok: false, error: "Patient not found." };
   if (doctorId && !doctor) return { ok: false, error: "Doctor not found or inactive." };
+  // Doctors book only their own patients; someone new is invited from My Patients instead.
+  if (user.role === Role.DOCTOR && !(await canSeePatient(user, patientId))) {
+    return { ok: false, error: "You can only book your own patients. Invite a new patient from My Patients." };
+  }
 
   const appt = await prisma.appointment.create({
     data: {

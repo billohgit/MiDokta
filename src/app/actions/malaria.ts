@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { MalariaTestType, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { canSeePatient } from "@/lib/patient-access";
 import { authorize } from "@/lib/auth";
 import { type ActionResult, DENIED, checkbox, enumValue, fail, intValue, text } from "@/lib/form";
 import {
@@ -145,7 +146,7 @@ export async function screenForPatient(formData: FormData): Promise<ActionResult
   const worker = await authorize(...HEALTH_WORKER_ROLES);
   if (!worker) return DENIED;
   const patient = await prisma.user.findFirst({ where: { id: text(formData, "patientId") ?? "", role: Role.PATIENT, isActive: true } });
-  if (!patient) return fail("Choose the patient.");
+  if (!patient || !(await canSeePatient(worker, patient.id))) return fail("Choose the patient.");
   const answers = Object.fromEntries(SYMPTOMS.map((q) => [q.id, checkbox(formData, `s_${q.id}`)]));
   const dangerSigns = DANGER_SIGNS.filter((d) => checkbox(formData, `d_${d.id}`)).map((d) => d.id);
   const forWhom = FOR_WHOM.find((f) => f.id === text(formData, "forWhom"))?.id ?? ("SELF" as ForWhom);

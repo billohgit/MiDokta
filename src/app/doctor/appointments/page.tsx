@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { doctorPatientsWhere } from "@/lib/patient-access";
 import { personSelect } from "@/lib/people";
 import { toAppointmentRows } from "@/lib/appointments";
 import AppointmentsView from "@/components/appointments/AppointmentsView";
@@ -22,8 +23,9 @@ export default async function DoctorAppointmentsPage() {
         doctor: { select: personSelect },
       },
     }),
+    // A doctor books follow-up visits for their own patients; new patients come in by invitation.
     prisma.user.findMany({
-      where: { role: Role.PATIENT, isActive: true },
+      where: { ...doctorPatientsWhere(doctor.id), isActive: true },
       select: personSelect,
       orderBy: { firstName: "asc" },
     }),

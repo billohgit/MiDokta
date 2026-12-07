@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { DOCTOR_VISIBLE_STATUSES } from "@/lib/patient-access";
 import Link from "next/link";
 import Avatar from "@/components/appointments/Avatar";
 import { formatDate, fullName } from "@/components/appointments/shared";
@@ -20,8 +21,9 @@ export default async function DoctorPatientsPage({ searchParams }: Props) {
 
   const appointments = await prisma.appointment.findMany({
     where: {
+      // Patients they have consulted, and those who have booked with them (awaiting an answer or confirmed).
       doctorId: doctor.id,
-      status: { in: ["CONFIRMED", "COMPLETED"] },
+      status: { in: DOCTOR_VISIBLE_STATUSES },
       ...(q
         ? {
             patient: {

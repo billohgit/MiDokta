@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { visiblePatientsWhere } from "@/lib/patient-access";
 import { upcomingEvents } from "@/lib/appointments";
 import { formatMoney } from "@/lib/money";
 import { lowStockCount } from "@/lib/stock";
@@ -22,7 +23,7 @@ export default async function StaffDashboardPage() {
   const [todayCount, pending, patients, upcoming] = await Promise.all([
     prisma.appointment.count({ where: { ...today, status: { in: ["CONFIRMED", "COMPLETED"] } } }),
     prisma.appointment.count({ where: { status: "PENDING" } }),
-    prisma.user.count({ where: { role: Role.PATIENT, isActive: true } }),
+    prisma.user.count({ where: { ...(visiblePatientsWhere(staff) ?? { role: Role.PATIENT }), isActive: true } }),
     upcomingEvents(),
   ]);
 

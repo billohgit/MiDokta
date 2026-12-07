@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { doctorPatientsWhere } from "@/lib/patient-access";
 import { patientRecords } from "@/lib/records";
 import PatientSummary from "@/components/patients/PatientSummary";
 import MedicalHistory from "@/components/records/MedicalHistory";
@@ -18,12 +19,9 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
   const doctor = await requireUser(Role.DOCTOR);
   const { id } = await params;
 
-  // Doctors can only open patients they have (or had) an appointment with.
-  const [patient, sharedAppointments] = await Promise.all([
-    prisma.user.findFirst({ where: { id, role: Role.PATIENT } }),
-    prisma.appointment.count({ where: { patientId: id, doctorId: doctor.id } }),
-  ]);
-  if (!patient || sharedAppointments === 0) notFound();
+  // Doctors only open patients they have consulted or who have booked with them.
+  const patient = await prisma.user.findFirst({ where: { AND: [doctorPatientsWhere(doctor.id), { id }] } });
+  if (!patient) notFound();
 
   const [records, appointments, doctors, navigators] = await Promise.all([
     patientRecords(id),

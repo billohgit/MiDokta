@@ -9,10 +9,17 @@ import ScreenPatientButton from "./ScreenPatientButton";
 const TABS = { open: "Open", action: "Needs action", closed: "Closed", all: "All" } as const;
 type Tab = keyof typeof TABS;
 
-type Props = { basePath: string; tab?: string; canScreen: boolean; tabHref?: (tab: string) => string };
+type Props = {
+  basePath: string;
+  tab?: string;
+  canScreen: boolean;
+  tabHref?: (tab: string) => string;
+  /** Who can be picked for a check; a doctor picks only their own patients. Default: every patient. */
+  screenableWhere?: Prisma.UserWhereInput;
+};
 
 /** Malaria cases for health workers (and, read-only, admins): newest and most urgent first. */
-export default async function CaseBoard({ basePath, tab: asked, canScreen, tabHref = (t) => `${basePath}/malaria?tab=${t}` }: Props) {
+export default async function CaseBoard({ basePath, tab: asked, canScreen, tabHref = (t) => `${basePath}/malaria?tab=${t}`, screenableWhere = { role: Role.PATIENT } }: Props) {
   const tab: Tab = asked && asked in TABS ? (asked as Tab) : "open";
   const where: Prisma.MalariaCaseWhereInput =
     tab === "closed"
@@ -28,7 +35,7 @@ export default async function CaseBoard({ basePath, tab: asked, canScreen, tabHr
       include: { patient: { select: { firstName: true, lastName: true, phone: true } }, screening: { select: { forWhom: true, score: true } } },
     }),
     canScreen
-      ? prisma.user.findMany({ where: { role: Role.PATIENT, isActive: true }, orderBy: [{ firstName: "asc" }, { lastName: "asc" }], take: 1000, select: { id: true, firstName: true, lastName: true, phone: true, state: true } })
+      ? prisma.user.findMany({ where: { ...screenableWhere, isActive: true }, orderBy: [{ firstName: "asc" }, { lastName: "asc" }], take: 1000, select: { id: true, firstName: true, lastName: true, phone: true, state: true } })
       : Promise.resolve([]),
   ]);
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Role, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { doctorPatientsWhere } from "@/lib/patient-access";
 import { callName, expireStaleCalls, videoConfigured } from "@/lib/calls";
 import { toParty } from "@/lib/call-state";
 import Avatar from "@/components/appointments/Avatar";
@@ -29,7 +30,7 @@ export default async function CallHistory({ user, basePath }: { user: User; base
     }),
     prisma.user.findMany({
       where: isDoctor
-        ? { role: Role.PATIENT, isActive: true, patientAppointments: { some: { doctorId: user.id } } }
+        ? { ...doctorPatientsWhere(user.id), isActive: true }
         : { role: Role.DOCTOR, isActive: true, doctorAppointments: { some: { patientId: user.id } } },
       orderBy: { firstName: "asc" },
       take: isDoctor ? 200 : 50,

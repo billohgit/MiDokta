@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Role, TestKind, Urgency, type DiagnosticTest, type Referral, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
+import { doctorPatientsWhere } from "@/lib/patient-access";
 import { type ActionResult, DENIED, enumValue, fail, text } from "@/lib/form";
 import {
   assignNavigator,
@@ -44,7 +45,7 @@ export async function orderTestAction(formData: FormData): Promise<ActionResult>
   const doctor = await authorize(Role.DOCTOR);
   if (!doctor) return DENIED;
   const patientId = text(formData, "patientId");
-  const patient = patientId ? await prisma.user.findFirst({ where: { id: patientId, role: Role.PATIENT } }) : null;
+  const patient = patientId ? await prisma.user.findFirst({ where: { AND: [doctorPatientsWhere(doctor.id), { id: patientId }] } }) : null;
   if (!patient) return fail("Patient not found.");
   const name = clip(formData, "name", 120);
   if (!name) return fail("Enter the test name.");
@@ -107,7 +108,7 @@ export async function createReferralAction(formData: FormData): Promise<ActionRe
   const doctor = await authorize(Role.DOCTOR);
   if (!doctor) return DENIED;
   const patientId = text(formData, "patientId");
-  const patient = patientId ? await prisma.user.findFirst({ where: { id: patientId, role: Role.PATIENT } }) : null;
+  const patient = patientId ? await prisma.user.findFirst({ where: { AND: [doctorPatientsWhere(doctor.id), { id: patientId }] } }) : null;
   if (!patient) return fail("Patient not found.");
 
   const toDoctorId = text(formData, "toDoctorId");

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Role } from "@prisma/client";
+import { type Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { displayEmail } from "@/lib/people";
 import { patientRecords } from "@/lib/records";
@@ -23,11 +23,13 @@ type Props = {
   canDelete?: boolean;
   /** Tests and referrals, for the care team (not pharmacists). */
   showFollowUps?: boolean;
+  /** Limits who can be opened (a pharmacist opens only patients who bought from them). */
+  where?: Prisma.UserWhereInput | null;
 };
 
 /** One patient's full record, shared by the admin and staff portals. */
-export default async function PatientDetailPage({ id, basePath, canManage = false, canDelete = false, showFollowUps = true }: Props) {
-  const patient = await prisma.user.findFirst({ where: { id, role: Role.PATIENT } });
+export default async function PatientDetailPage({ id, basePath, canManage = false, canDelete = false, showFollowUps = true, where = null }: Props) {
+  const patient = await prisma.user.findFirst({ where: { AND: [where ?? {}, { id, role: Role.PATIENT }] } });
   if (!patient) notFound();
 
   const [records, appointments, invoices] = await Promise.all([

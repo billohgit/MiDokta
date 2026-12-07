@@ -1,4 +1,4 @@
-import { Role } from "@prisma/client";
+import { type Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ageFrom, displayEmail } from "@/lib/people";
 import PatientsView from "./PatientsView";
@@ -8,13 +8,15 @@ type Props = {
   basePath: string;
   /** Front-desk roles can register new patients; clinical staff read the list. */
   canRegister?: boolean;
+  /** Limits the list (a pharmacist sees only patients who bought from them). Default: every patient. */
+  where?: Prisma.UserWhereInput | null;
 };
 
 /** The patient register, shared by the admin and staff portals. */
-export default async function PatientsPage({ basePath, canRegister = false }: Props) {
+export default async function PatientsPage({ basePath, canRegister = false, where = null }: Props) {
   const now = new Date();
   const [patients, lastVisits, nextVisits] = await Promise.all([
-    prisma.user.findMany({ where: { role: Role.PATIENT }, orderBy: [{ isActive: "desc" }, { firstName: "asc" }] }),
+    prisma.user.findMany({ where: where ? { AND: [where, { role: Role.PATIENT }] } : { role: Role.PATIENT }, orderBy: [{ isActive: "desc" }, { firstName: "asc" }] }),
     prisma.appointment.groupBy({ by: ["patientId"], where: { status: "COMPLETED" }, _max: { startsAt: true } }),
     prisma.appointment.groupBy({
       by: ["patientId"],

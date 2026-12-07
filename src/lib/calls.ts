@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "crypto";
 import { type Call, Role, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { DOCTOR_VISIBLE_STATUSES } from "@/lib/patient-access";
 import { notifyUsers } from "@/lib/notifications";
 import { queueSms } from "@/lib/sms";
 import { sms } from "@/lib/sms/templates";
@@ -83,12 +84,12 @@ export async function joinUrl(call: Pick<Call, "roomName" | "roomUrl" | "roomExp
 export const callName = (u: Pick<User, "firstName" | "lastName" | "role">) =>
   u.role === Role.DOCTOR ? `Dr. ${u.firstName} ${u.lastName}` : `${u.firstName} ${u.lastName}`;
 
-/** Doctors call their patients and patients call their doctors: anyone they have an appointment with. */
+/** Doctors call their patients and patients call their doctors: anyone with a visit booked, confirmed or completed. */
 export async function canCall(me: Pick<User, "id" | "role">, other: Pick<User, "id" | "role" | "isActive">) {
   if (!other.isActive || other.id === me.id || !CALL_ROLES.includes(me.role) || !CALL_ROLES.includes(other.role)) return false;
   if (me.role === other.role) return false;
   const [doctorId, patientId] = me.role === Role.DOCTOR ? [me.id, other.id] : [other.id, me.id];
-  return (await prisma.appointment.count({ where: { doctorId, patientId } })) > 0;
+  return (await prisma.appointment.count({ where: { doctorId, patientId, status: { in: DOCTOR_VISIBLE_STATUSES } } })) > 0;
 }
 
 /** Calls still in progress: ringing, or connected. */
