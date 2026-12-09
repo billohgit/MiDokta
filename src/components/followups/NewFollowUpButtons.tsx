@@ -134,7 +134,7 @@ export default function NewFollowUpButtons({ patientId, recordId, doctors, navig
             <label className="field full">
               <span>Care navigator</span>
               <select name="navigatorId" defaultValue="">
-                <option value="">Anyone at the front desk (assign later)</option>
+                <option value="">Anyone at Hospital Registration (assign later)</option>
                 {navigators.map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.name}

@@ -10,16 +10,21 @@ import InvoiceActions from "./InvoiceActions";
 import { INVOICE_STATUS_CLASS, INVOICE_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "./shared";
 import { formatDate, formatTime } from "@/components/appointments/shared";
 import { clinicianName } from "@/lib/clinician";
+import { canSeeInvoice } from "@/lib/patient-access";
+import type { User } from "@prisma/client";
 
 type Props = {
   id: string;
   basePath: string;
   /** Voiding an invoice is admin-only. */
   canVoid?: boolean;
+  /** Hospital Registration opens its hospital's bills only. */
+  viewer?: Pick<User, "role" | "hospitalId">;
 };
 
 /** One printable invoice, shared by the admin and receptionist portals. */
-export default async function InvoiceDetailPage({ id, basePath, canVoid = false }: Props) {
+export default async function InvoiceDetailPage({ id, basePath, canVoid = false, viewer }: Props) {
+  if (viewer && !(await canSeeInvoice(viewer, id))) notFound();
   // Pick up online payments that completed but haven't been recorded yet.
   await syncInvoiceCheckouts(id);
   const invoice = await prisma.invoice.findUnique({

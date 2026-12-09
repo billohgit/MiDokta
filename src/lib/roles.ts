@@ -33,6 +33,32 @@ export function signupRole(choice: SignupChoice): { role: (typeof SIGNUP_ROLES)[
   return { role: choice, clinicianTitle: choice === "DOCTOR" ? "DOCTOR" : null };
 }
 
+/**
+ * What each role is called on screen. RECEPTIONIST is shown as "Hospital Registration": the person
+ * at a hospital who registers patients, books visits and takes payments.
+ */
+export const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: "Admin",
+  DOCTOR: "Doctor",
+  NURSE: "Nurse",
+  PHARMACIST: "Pharmacist",
+  RECEPTIONIST: "Hospital Registration",
+  PATIENT: "Patient",
+};
+
+/** For headings and tabs: "Nurses", "Hospital Registration staff". */
+export const ROLE_LABEL_PLURAL: Record<Role, string> = {
+  ADMIN: "Admins",
+  DOCTOR: "Doctors",
+  NURSE: "Nurses",
+  PHARMACIST: "Pharmacists",
+  RECEPTIONIST: "Hospital Registration staff",
+  PATIENT: "Patients",
+};
+
+/** Hospital Registration staff work for one hospital; they choose it at sign-up and admins manage them under Hospitals. */
+export const HOSPITAL_BOUND_ROLES: Role[] = ["RECEPTIONIST"];
+
 /** Runs the front desk: scheduling, registering patients, invoicing and taking payments. */
 export const FRONT_DESK_ROLES: Role[] = ["ADMIN", "RECEPTIONIST"];
 

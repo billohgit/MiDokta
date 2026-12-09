@@ -46,6 +46,8 @@ export async function saveStaff(formData: FormData): Promise<ActionResult> {
   if (!firstName || !lastName || !email) return fail("First name, last name and email are required.");
   if (!isEmail(email)) return fail("Enter a valid email address.");
   if (!role) return fail("Choose a valid role.");
+  // Hospital Registration staff work for one hospital, and only see that hospital's work.
+  if (role === Role.RECEPTIONIST && !hospitalId) return fail("Choose the hospital this Hospital Registration person works at.");
   if (gender === undefined) return fail("Invalid gender.");
   if (phone === undefined) return fail(PHONE_HINT);
   if ((!id || password) && password.length < MIN_PASSWORD_LENGTH) {

@@ -1,5 +1,6 @@
 import type { ClinicianTitle, MessageSource, Role } from "@prisma/client";
 import { personName, titleShort } from "@/lib/clinician";
+import { ROLE_LABEL } from "@/lib/roles";
 
 export type ChatUser = {
   id: string;
@@ -82,14 +83,7 @@ export function conversationTitle(c: ConversationSummary, meId: string) {
   return other ? displayName(other) : "Just you";
 }
 
-export const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: "Admin",
-  DOCTOR: "Doctor",
-  NURSE: "Nurse",
-  PHARMACIST: "Pharmacist",
-  RECEPTIONIST: "Receptionist",
-  PATIENT: "Patient",
-};
+export { ROLE_LABEL };
 
 /** "Doctor", "Physician", "CHO", "Nurse"..., for the line under a name. */
 export const roleLabel = (u: Pick<ChatUser, "role" | "clinicianTitle">) => (u.role === "DOCTOR" ? titleShort(u) : ROLE_LABEL[u.role]);

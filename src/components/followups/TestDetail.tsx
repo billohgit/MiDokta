@@ -8,6 +8,7 @@ import Timeline from "./Timeline";
 import TestActions from "./TestActions";
 import { KIND_LABEL, TEST_STATUS_CLASS, TEST_STATUS_LABEL, URGENCY_CLASS, URGENCY_LABEL } from "./shared";
 import { clinicianName } from "@/lib/clinician";
+import { canSeePatient } from "@/lib/patient-access";
 
 const at = (d: Date) => `${formatDate(d.toISOString())}, ${formatTime(d.toISOString())}`;
 
@@ -24,6 +25,7 @@ export default async function TestDetail({ id, user, basePath }: { id: string; u
   });
   // Doctors follow the tests they ordered.
   if (!t || (user.role === Role.DOCTOR && t.orderedById !== user.id)) notFound();
+  if (user.role === Role.RECEPTIONIST && !(await canSeePatient(user, t.patientId))) notFound();
   const delay = testDelay(t);
   const orderer = user.id === t.orderedById || user.role === Role.ADMIN;
 

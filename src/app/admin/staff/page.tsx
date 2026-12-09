@@ -10,7 +10,9 @@ export default async function AdminStaffPage() {
 
   const [staff, hospitals] = await Promise.all([
     prisma.user.findMany({
-      where: { role: { in: [Role.ADMIN, Role.NURSE, Role.PHARMACIST, Role.RECEPTIONIST] } },
+      // Hospital Registration staff are managed under each hospital (Admin > Hospitals); any without a
+      // hospital stay here until one is chosen, since they see nothing until then.
+      where: { OR: [{ role: { in: [Role.ADMIN, Role.NURSE, Role.PHARMACIST] } }, { role: Role.RECEPTIONIST, hospitalId: null }] },
       orderBy: [{ isActive: "desc" }, { firstName: "asc" }],
       include: { hospital: { select: { id: true, name: true } } },
     }),
@@ -31,5 +33,21 @@ export default async function AdminStaffPage() {
     hospital: s.hospital,
   }));
 
-  return <StaffView staff={rows} hospitals={hospitals} currentUserId={me.id} />;
+  const unassigned = rows.some((r) => r.role === "RECEPTIONIST");
+  return (
+    <>
+      {unassigned && (
+        <p className="form-error page-error">
+          Some Hospital Registration staff have no hospital, so they can&apos;t see any patients or bills. Edit them and choose
+          their hospital; they will then move under that hospital.
+        </p>
+      )}
+      <StaffView
+        staff={rows}
+        hospitals={hospitals}
+        currentUserId={me.id}
+        roles={unassigned ? ["ADMIN", "NURSE", "PHARMACIST", "RECEPTIONIST"] : undefined}
+      />
+    </>
+  );
 }

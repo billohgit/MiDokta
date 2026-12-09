@@ -5,7 +5,7 @@ import HospitalsView, { type HospitalRow } from "@/components/hospitals/Hospital
 export const dynamic = "force-dynamic";
 
 export default async function AdminHospitalsPage() {
-  const [hospitals, doctorCounts] = await Promise.all([
+  const [hospitals, doctorCounts, registrationCounts] = await Promise.all([
     prisma.hospital.findMany({
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
       include: { _count: { select: { staff: true, appointments: true } } },
@@ -13,6 +13,11 @@ export default async function AdminHospitalsPage() {
     prisma.user.groupBy({
       by: ["hospitalId"],
       where: { role: Role.DOCTOR, isActive: true, hospitalId: { not: null } },
+      _count: { _all: true },
+    }),
+    prisma.user.groupBy({
+      by: ["hospitalId"],
+      where: { role: Role.RECEPTIONIST, isActive: true, hospitalId: { not: null } },
       _count: { _all: true },
     }),
   ]);
@@ -29,6 +34,7 @@ export default async function AdminHospitalsPage() {
     isActive: h.isActive,
     staff: h._count.staff,
     doctors: doctorCounts.find((d) => d.hospitalId === h.id)?._count._all ?? 0,
+    registration: registrationCounts.find((r) => r.hospitalId === h.id)?._count._all ?? 0,
     appointments: h._count.appointments,
   }));
 

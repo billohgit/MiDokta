@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { AppointmentStatus, type NotificationType, Role, VisitType, type ClinicianTitle } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
-import { canSeePatient } from "@/lib/patient-access";
+import { canSeeAppointment, canSeePatient, scopedHospital } from "@/lib/patient-access";
 import { PORTAL_TOKEN, notifyRoles, notifyUsers } from "@/lib/notifications";
 import { FRONT_DESK_ROLES } from "@/lib/roles";
 import { queueSms } from "@/lib/sms";
@@ -33,6 +33,8 @@ export async function setAppointmentStatus(id: string, status: AppointmentStatus
   const user = await authorize(Role.DOCTOR, ...FRONT_DESK_ROLES);
   if (!user) return { ok: false, error: "You are not allowed to do that." };
   if (!Object.values(AppointmentStatus).includes(status)) return { ok: false, error: "Invalid status." };
+  // Hospital Registration acts on its own hospital's appointments only.
+  if (!(await canSeeAppointment(user, id))) return { ok: false, error: "That belongs to another hospital." };
 
   const appt = await prisma.appointment.findUnique({
     where: { id },
@@ -67,7 +69,7 @@ export async function setAppointmentStatus(id: string, status: AppointmentStatus
   const n = STATUS_NOTIFICATION[status];
   if (n && status !== appt.status) {
     const patient = `${appt.patient.firstName} ${appt.patient.lastName}`;
-    const actor = user.role === Role.DOCTOR ? clinicianName(user) : "The front desk";
+    const actor = user.role === Role.DOCTOR ? clinicianName(user) : "Hospital Registration";
     const notification = {
       type: n.type,
       title: `Appointment ${n.verb}`,
@@ -136,6 +138,9 @@ export async function scheduleAppointment(formData: FormData): Promise<ActionRes
   ]);
   if (!patient) return { ok: false, error: "Patient not found." };
   if (doctorId && !doctor) return { ok: false, error: "Doctor not found or inactive." };
+  // Hospital Registration books with its own hospital's doctors, at its hospital.
+  const ownHospital = scopedHospital(user);
+  if (ownHospital && doctor && doctor.hospitalId !== ownHospital) return { ok: false, error: "Choose a doctor at your hospital." };
   // Doctors book only their own patients; someone new is invited from My Patients instead.
   if (user.role === Role.DOCTOR && !(await canSeePatient(user, patientId))) {
     return { ok: false, error: "You can only book your own patients. Invite a new patient from My Patients." };
@@ -146,7 +151,7 @@ export async function scheduleAppointment(formData: FormData): Promise<ActionRes
       title,
       patientId,
       doctorId,
-      hospitalId: doctor?.hospitalId ?? null,
+      hospitalId: doctor?.hospitalId ?? ownHospital ?? null,
       startsAt,
       visitType,
       // Appointments scheduled with a doctor are confirmed straight away.

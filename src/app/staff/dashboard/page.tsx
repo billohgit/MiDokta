@@ -1,7 +1,7 @@
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { visiblePatientsWhere } from "@/lib/patient-access";
+import { visibleAppointmentsWhere, visibleInvoicesWhere, visiblePatientsWhere } from "@/lib/patient-access";
 import { upcomingEvents } from "@/lib/appointments";
 import { formatMoney } from "@/lib/money";
 import { lowStockCount } from "@/lib/stock";
@@ -20,11 +20,14 @@ export default async function StaffDashboardPage() {
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
   const today = { startsAt: { gte: dayStart, lt: dayEnd } };
 
+  // Hospital Registration counts its own hospital's work only.
+  const appts = visibleAppointmentsWhere(staff) ?? {};
+  const bills = visibleInvoicesWhere(staff) ?? {};
   const [todayCount, pending, patients, upcoming] = await Promise.all([
-    prisma.appointment.count({ where: { ...today, status: { in: ["CONFIRMED", "COMPLETED"] } } }),
-    prisma.appointment.count({ where: { status: "PENDING" } }),
+    prisma.appointment.count({ where: { AND: [appts, { ...today, status: { in: ["CONFIRMED", "COMPLETED"] } }] } }),
+    prisma.appointment.count({ where: { AND: [appts, { status: "PENDING" }] } }),
     prisma.user.count({ where: { ...(visiblePatientsWhere(staff) ?? { role: Role.PATIENT }), isActive: true } }),
-    upcomingEvents(),
+    upcomingEvents(appts),
   ]);
 
   const stats: { label: string; value: number | string; icon: string }[] = [
@@ -34,8 +37,8 @@ export default async function StaffDashboardPage() {
 
   if (staff.role === Role.RECEPTIONIST) {
     const [unpaid, collectedToday] = await Promise.all([
-      prisma.invoice.aggregate({ where: { status: { in: ["UNPAID", "PARTIAL"] } }, _sum: { total: true, amountPaid: true } }),
-      prisma.payment.aggregate({ where: { paidAt: { gte: dayStart } }, _sum: { amount: true } }),
+      prisma.invoice.aggregate({ where: { AND: [bills, { status: { in: ["UNPAID", "PARTIAL"] } }] }, _sum: { total: true, amountPaid: true } }),
+      prisma.payment.aggregate({ where: { paidAt: { gte: dayStart }, invoice: bills }, _sum: { amount: true } }),
     ]);
     const outstanding = Number(unpaid._sum.total ?? 0) - Number(unpaid._sum.amountPaid ?? 0);
 
@@ -72,8 +75,23 @@ export default async function StaffDashboardPage() {
     );
   }
 
+  // Hospital Registration works for one hospital; without one it sees nothing yet.
+  const hospital = staff.role === Role.RECEPTIONIST && staff.hospitalId
+    ? await prisma.hospital.findUnique({ where: { id: staff.hospitalId }, select: { name: true } })
+    : null;
+
   return (
     <>
+      {staff.role === Role.RECEPTIONIST &&
+        (hospital ? (
+          <p className="section-sub">
+            <i className="fa-solid fa-hospital" /> Hospital Registration at <strong>{hospital.name}</strong>
+          </p>
+        ) : (
+          <p className="form-error page-error">
+            You are not linked to a hospital yet, so no patients, appointments or bills are shown. Ask an admin to choose your hospital.
+          </p>
+        ))}
       <section className="stats">
         {stats.map((s) => (
           <StatCard key={s.label} {...s} />

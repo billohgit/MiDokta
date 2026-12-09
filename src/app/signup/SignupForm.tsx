@@ -9,11 +9,13 @@ import { useDictionary } from "@/components/i18n/LocaleProvider";
 import { CONDITIONS } from "@/lib/conditions";
 
 // One box takes an email or a phone number, so no country picker: local numbers are Sierra Leone's.
-export default function SignupForm(_props: { defaultCountry: string }) {
+type Hospital = { id: string; name: string; city: string | null };
+
+export default function SignupForm({ hospitals }: { defaultCountry: string; hospitals: Hospital[] }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(signup, {
     error: null,
     done: false,
-    values: { firstName: "", lastName: "", identifier: "", role: "", mainIllness: "" },
+    values: { firstName: "", lastName: "", identifier: "", role: "", mainIllness: "", hospitalId: "" },
   });
   const v = state.values;
   const [role, setRole] = useState(v.role);
@@ -96,6 +98,22 @@ export default function SignupForm(_props: { defaultCountry: string }) {
             ))}
           </select>
         </label>
+        {role === "RECEPTIONIST" && (
+          <label className="field">
+            <span>{d.signup.hospital}</span>
+            <select name="hospitalId" defaultValue={v.hospitalId} required>
+              <option value="" disabled>
+                {d.signup.chooseHospital}
+              </option>
+              {hospitals.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.city ? `${h.name}, ${h.city}` : h.name}
+                </option>
+              ))}
+            </select>
+            <small className="form-note">{d.signup.hospitalNote}</small>
+          </label>
+        )}
         {role === "PATIENT" && (
           <label className="field">
             <span>{d.signup.mainIllness}</span>

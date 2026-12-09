@@ -5,6 +5,6 @@ import BillingPage from "@/components/billing/BillingPage";
 export const dynamic = "force-dynamic";
 
 export default async function StaffBillingPage() {
-  await requireUser(Role.RECEPTIONIST);
-  return <BillingPage basePath="/staff" />;
+  const staff = await requireUser(Role.RECEPTIONIST);
+  return <BillingPage basePath="/staff" viewer={staff} />;
 }

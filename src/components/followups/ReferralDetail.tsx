@@ -8,6 +8,8 @@ import Timeline from "./Timeline";
 import ReferralActions from "./ReferralActions";
 import { REFERRAL_STATUS_CLASS, REFERRAL_STATUS_LABEL, URGENCY_CLASS, URGENCY_LABEL } from "./shared";
 import { clinicianName } from "@/lib/clinician";
+import { ROLE_LABEL } from "@/lib/roles";
+import { canSeePatient } from "@/lib/patient-access";
 
 const at = (d: Date) => `${formatDate(d.toISOString())}, ${formatTime(d.toISOString())}`;
 /** For a datetime-local input. */
@@ -28,6 +30,7 @@ export default async function ReferralDetail({ id, user, basePath }: { id: strin
   });
   // Doctors follow the referrals they made or received.
   if (!r || (user.role === Role.DOCTOR && r.referredById !== user.id && r.toDoctorId !== user.id)) notFound();
+  if (user.role === Role.RECEPTIONIST && !(await canSeePatient(user, r.patientId))) notFound();
   const navigators = await prisma.user.findMany({
     where: { role: { in: [Role.NURSE, Role.RECEPTIONIST, Role.ADMIN] }, isActive: true },
     orderBy: { firstName: "asc" },
@@ -133,7 +136,7 @@ export default async function ReferralDetail({ id, user, basePath }: { id: strin
           canClose={referrer}
           canCancel={referrer || user.id === r.navigatorId}
           navigatorId={r.navigator?.id ?? null}
-          navigators={navigators.map((n) => ({ id: n.id, name: `${n.firstName} ${n.lastName}`, detail: n.role.toLowerCase() }))}
+          navigators={navigators.map((n) => ({ id: n.id, name: `${n.firstName} ${n.lastName}`, detail: ROLE_LABEL[n.role] }))}
           nextStep={r.nextStep}
           nextStepDue={r.nextStepDue ? r.nextStepDue.toISOString().slice(0, 10) : ""}
           patientInstructions={r.patientInstructions}

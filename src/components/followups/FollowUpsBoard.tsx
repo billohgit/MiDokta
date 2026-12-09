@@ -5,6 +5,7 @@ import { referralDelay, referralTarget, testDelay } from "@/lib/followups";
 import { formatDate } from "@/components/appointments/shared";
 import { REFERRAL_STATUS_CLASS, REFERRAL_STATUS_LABEL, TEST_STATUS_CLASS, TEST_STATUS_LABEL, URGENCY_CLASS, URGENCY_LABEL } from "./shared";
 import { clinicianShort } from "@/lib/clinician";
+import { scopedHospital, hospitalPatientsWhere } from "@/lib/patient-access";
 
 const TABS = { tests: "Tests & results", referrals: "Referrals" } as const;
 const SHOWS = { action: "Needs action", open: "All open", closed: "Finished" } as const;
@@ -14,11 +15,15 @@ type Show = keyof typeof SHOWS;
 const OPEN_TESTS = ["ORDERED", "COLLECTED", "RESULTED", "REVIEWED"] as const;
 const OPEN_REFERRALS = ["CREATED", "SCHEDULED", "ATTENDED", "REPORT_RECEIVED"] as const;
 
-/** Which items a user follows: doctors their own; nurses, receptionists and admins everyone's. */
+/** Which items a user follows: doctors their own; Hospital Registration its hospital's patients'; nurses and admins everyone's. */
 export function testScope(user: User): Prisma.DiagnosticTestWhereInput {
+  const h = scopedHospital(user);
+  if (h) return { patient: hospitalPatientsWhere(h) };
   return user.role === Role.DOCTOR ? { orderedById: user.id } : {};
 }
 export function referralScope(user: User): Prisma.ReferralWhereInput {
+  const h = scopedHospital(user);
+  if (h) return { patient: hospitalPatientsWhere(h) };
   return user.role === Role.DOCTOR ? { OR: [{ referredById: user.id }, { toDoctorId: user.id }] } : {};
 }
 

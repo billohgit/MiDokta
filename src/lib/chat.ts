@@ -57,7 +57,7 @@ export async function isParticipant(conversationId: string, userId: string) {
  * patients and pharmacists only patients who bought from them; admins, nurses and the front desk
  * work across the whole clinic, so they can reach anyone.
  */
-export function contactsWhere(me: Pick<User, "id" | "role">): Prisma.UserWhereInput {
+export function contactsWhere(me: Pick<User, "id" | "role" | "hospitalId">): Prisma.UserWhereInput {
   const base: Prisma.UserWhereInput = { isActive: true, id: { not: me.id } };
   if (me.role === Role.PATIENT) return { ...base, role: Role.DOCTOR, doctorAppointments: { some: { patientId: me.id } } };
   const patients = visiblePatientsWhere(me);
@@ -65,7 +65,7 @@ export function contactsWhere(me: Pick<User, "id" | "role">): Prisma.UserWhereIn
   return { ...base, OR: [{ role: { not: Role.PATIENT } }, patients] };
 }
 
-export async function chatContacts(me: Pick<User, "id" | "role">): Promise<ChatUser[]> {
+export async function chatContacts(me: Pick<User, "id" | "role" | "hospitalId">): Promise<ChatUser[]> {
   const users = await prisma.user.findMany({
     where: contactsWhere(me),
     select: chatUserSelect,
@@ -75,7 +75,7 @@ export async function chatContacts(me: Pick<User, "id" | "role">): Promise<ChatU
 }
 
 /** The subset of `ids` that `me` is allowed to add to a conversation. */
-export async function allowedContactIds(me: Pick<User, "id" | "role">, ids: string[]) {
+export async function allowedContactIds(me: Pick<User, "id" | "role" | "hospitalId">, ids: string[]) {
   const users = await prisma.user.findMany({
     where: { AND: [contactsWhere(me), { id: { in: [...new Set(ids)] } }] },
     select: { id: true },

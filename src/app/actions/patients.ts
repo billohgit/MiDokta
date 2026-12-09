@@ -21,11 +21,13 @@ import {
   text,
 } from "@/lib/form";
 import { FRONT_DESK_ROLES } from "@/lib/roles";
+import { canSeePatient, scopedHospital } from "@/lib/patient-access";
 
 const refresh = () => revalidatePath("/", "layout");
 
 export async function savePatient(formData: FormData): Promise<ActionResult> {
-  if (!(await authorize(...FRONT_DESK_ROLES))) return DENIED;
+  const user = await authorize(...FRONT_DESK_ROLES);
+  if (!user) return DENIED;
 
   const id = text(formData, "id");
   const firstName = text(formData, "firstName");
@@ -65,7 +67,7 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
   try {
     if (id) {
       const existing = await prisma.user.findFirst({ where: { id, role: Role.PATIENT } });
-      if (!existing) return fail("Patient not found.");
+      if (!existing || !(await canSeePatient(user, id))) return fail("Patient not found.");
       // Keep the existing placeholder when no email is given.
       await prisma.user.update({ where: { id }, data: { ...data, ...(email ? { email } : {}) } });
       refresh();
@@ -77,6 +79,8 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
         ...data,
         email: email ?? placeholderEmail(),
         role: Role.PATIENT,
+        // Registered at this hospital, so its Hospital Registration staff can see them.
+        hospitalId: scopedHospital(user) ?? null,
         // Patients first sign in with a texted code, then set a password in Settings.
         password: await hashPassword(randomBytes(32).toString("hex")),
       },
@@ -90,7 +94,9 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
 }
 
 export async function setPatientActive(id: string, isActive: boolean): Promise<ActionResult> {
-  if (!(await authorize(...FRONT_DESK_ROLES))) return DENIED;
+  const user = await authorize(...FRONT_DESK_ROLES);
+  if (!user) return DENIED;
+  if (!(await canSeePatient(user, id))) return fail("Patient not found.");
   const { count } = await prisma.user.updateMany({ where: { id, role: Role.PATIENT }, data: { isActive } });
   if (count === 0) return fail("Patient not found.");
   refresh();

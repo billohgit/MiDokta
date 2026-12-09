@@ -198,7 +198,7 @@ export type SignupState = {
   error: string | null;
   done: boolean;
   /** `identifier`: the email or phone number typed in the one box. */
-  values: { firstName: string; lastName: string; identifier: string; role: string; mainIllness: string };
+  values: { firstName: string; lastName: string; identifier: string; role: string; mainIllness: string; hospitalId: string };
 };
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -230,6 +230,8 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
     role: text(formData, "role") ?? "",
     // Optional, patients only: what they mainly need help with, for doctor and medicine suggestions.
     mainIllness: text(formData, "mainIllness")?.slice(0, 120) ?? "",
+    // Hospital Registration only: the hospital they work at.
+    hospitalId: text(formData, "hospitalId") ?? "",
   };
   const fail = (error: string): SignupState => ({ error, done: false, values });
 
@@ -251,6 +253,10 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
   if (!values.identifier) return fail("Enter your email or phone number.");
   if (!id) return fail(looksLikeEmail(values.identifier) ? "Enter a valid email address." : "Enter a valid phone number with its country code, e.g. +232 76 123 456.");
   if (!role) return fail("Choose your role.");
+  const hospitalId = role === Role.RECEPTIONIST ? values.hospitalId : null;
+  if (role === Role.RECEPTIONIST && !(hospitalId && (await prisma.hospital.findFirst({ where: { id: hospitalId, isActive: true }, select: { id: true } })))) {
+    return fail("Choose the hospital you work at.");
+  }
   if (typeof photo === "string") return fail(photo);
   if (typeof idCard === "string") return fail(idCard);
   if (password.length < MIN_PASSWORD_LENGTH) return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
@@ -284,6 +290,7 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
         phone,
         role,
         clinicianTitle,
+        hospitalId,
         mainIllness: isPatient && values.mainIllness ? values.mainIllness : null,
         avatarUrl,
         idCardUrl,

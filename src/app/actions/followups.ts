@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Role, TestKind, Urgency, type DiagnosticTest, type Referral, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
-import { doctorPatientsWhere } from "@/lib/patient-access";
+import { canSeePatient, doctorPatientsWhere } from "@/lib/patient-access";
 import { type ActionResult, DENIED, enumValue, fail, text } from "@/lib/form";
 import {
   assignNavigator,
@@ -81,7 +81,7 @@ export async function updateTestAction(id: string, action: "collect" | "result" 
   const user = await authorize(...CARE_TEAM);
   if (!user) return DENIED;
   const test = await prisma.diagnosticTest.findUnique({ where: { id } });
-  if (!test) return fail("Test not found.");
+  if (!test || (user.role === Role.RECEPTIONIST && !(await canSeePatient(user, test.patientId)))) return fail("Test not found.");
   if (!mayActOnTest(user, test, action)) return DENIED;
 
   let done = false;
@@ -159,7 +159,7 @@ export async function updateReferralAction(id: string, action: ReferralAction, f
   const user = await authorize(...CARE_TEAM);
   if (!user) return DENIED;
   const r = await prisma.referral.findUnique({ where: { id } });
-  if (!r) return fail("Referral not found.");
+  if (!r || (user.role === Role.RECEPTIONIST && !(await canSeePatient(user, r.patientId)))) return fail("Referral not found.");
   if (!mayActOnReferral(user, r, action)) return DENIED;
   if (r.status === "CLOSED" || r.status === "CANCELLED") return fail("This referral is finished.");
 
@@ -168,7 +168,7 @@ export async function updateReferralAction(id: string, action: ReferralAction, f
     case "assign": {
       const navigatorId = text(formData, "navigatorId");
       if (!navigatorId || !(await prisma.user.count({ where: { id: navigatorId, role: { in: [Role.NURSE, Role.RECEPTIONIST, Role.ADMIN] }, isActive: true } }))) {
-        return fail("Choose a nurse or receptionist.");
+        return fail("Choose a nurse or Hospital Registration staff member.");
       }
       await assignNavigator(r, user, navigatorId);
       break;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { deleteHospital, saveHospital, setHospitalActive } from "@/app/actions/hospitals";
 import Modal from "@/components/ui/Modal";
@@ -17,6 +18,8 @@ export type HospitalRow = {
   longitude: number | null;
   isActive: boolean;
   staff: number;
+  /** Hospital Registration staff (who register patients and take payments here). */
+  registration: number;
   doctors: number;
   appointments: number;
 };
@@ -100,8 +103,8 @@ export default function HospitalsView({ hospitals }: { hospitals: HospitalRow[] 
                   <span>Doctors</span>
                 </div>
                 <div>
-                  <strong>{h.staff}</strong>
-                  <span>Staff</span>
+                  <strong>{h.registration}</strong>
+                  <span>Registration</span>
                 </div>
                 <div>
                   <strong>{h.appointments}</strong>
@@ -110,6 +113,9 @@ export default function HospitalsView({ hospitals }: { hospitals: HospitalRow[] 
               </div>
 
               <div className="doctor-actions">
+                <Link href={`/admin/hospitals/${h.id}`} className="btn btn-primary btn-sm">
+                  <i className="fa-solid fa-id-card-clip btn-icon" /> Hospital Registration
+                </Link>
                 <button className="btn btn-outline btn-sm" onClick={() => setEditing(h)} disabled={busy}>
                   Edit
                 </button>

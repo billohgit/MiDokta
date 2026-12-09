@@ -13,6 +13,7 @@ import { videoConfigured } from "@/lib/calls";
 import PatientFollowUps from "@/components/followups/PatientFollowUps";
 import NewFollowUpButtons from "@/components/followups/NewFollowUpButtons";
 import { clinicianName, titleShort } from "@/lib/clinician";
+import { ROLE_LABEL } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
           <NewFollowUpButtons
             patientId={patient.id}
             doctors={doctors.map((d) => ({ id: d.id, name: clinicianName(d), detail: [titleShort(d), d.specialty].filter(Boolean).join(" · ") }))}
-            navigators={navigators.map((n) => ({ id: n.id, name: `${n.firstName} ${n.lastName}`, detail: n.role.toLowerCase() }))}
+            navigators={navigators.map((n) => ({ id: n.id, name: `${n.firstName} ${n.lastName}`, detail: ROLE_LABEL[n.role] }))}
           />
         }
       />

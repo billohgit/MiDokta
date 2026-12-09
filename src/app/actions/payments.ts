@@ -10,6 +10,7 @@ import { sms } from "@/lib/sms/templates";
 import { appBaseUrl } from "@/lib/url";
 import { ensurePayKey, payLink, paymentsConfigured, startCheckout, syncInvoiceCheckouts } from "@/lib/payments";
 import { channelsForInvoice, invoicePayProblem } from "@/lib/payouts";
+import { canSeeInvoice } from "@/lib/patient-access";
 
 const NOT_SET_UP =
   "Online payments aren't set up yet. Add MONIME_ACCESS_TOKEN and MONIME_SPACE_ID, or TENKIPAY_PUBLIC_KEY and TENKIPAY_SECRET_KEY, to the server settings.";
@@ -21,7 +22,7 @@ export async function textPaymentLink(invoiceId: string): Promise<ActionResult> 
   if (!paymentsConfigured()) return fail(NOT_SET_UP);
 
   const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: { patient: true } });
-  if (!invoice) return fail("Invoice not found.");
+  if (!invoice || !(await canSeeInvoice(me, invoice.id))) return fail("Invoice not found.");
   if (invoice.status !== "UNPAID" && invoice.status !== "PARTIAL") return fail("This invoice has nothing left to pay.");
 
   const link = await payLink(await ensurePayKey(invoice.id));

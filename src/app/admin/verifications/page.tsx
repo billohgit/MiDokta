@@ -6,6 +6,7 @@ import { CHECKS, type VerificationReport } from "@/lib/verification";
 import { formatDate, formatTime } from "@/components/appointments/shared";
 import VerificationActions from "@/components/verifications/VerificationActions";
 import AutoRefresh from "@/components/verifications/AutoRefresh";
+import { ROLE_LABEL } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,6 @@ const RESULT_ICON = {
   unclear: "fa-solid fa-circle-question check-unclear",
 };
 
-const roleLabel = (r: string) => r.charAt(0) + r.slice(1).toLowerCase();
 
 export default async function AdminVerificationsPage() {
   await requireUser(Role.ADMIN);
@@ -31,6 +31,7 @@ export default async function AdminVerificationsPage() {
     // Patients don't need approval: only doctors and staff are verified.
     where: { isActive: false, verificationStatus: { not: null }, role: { not: "PATIENT" } },
     orderBy: { createdAt: "desc" },
+    include: { hospital: { select: { name: true } } },
   });
 
   return (
@@ -61,7 +62,7 @@ export default async function AdminVerificationsPage() {
                       {u.firstName} {u.lastName}
                     </h3>
                     <p className="section-sub">
-                      {u.role === Role.DOCTOR ? titleLabel(u) : roleLabel(u.role)} · {u.email} · {u.phone ?? "no phone"} · signed up {formatDate(u.createdAt.toISOString())}{" "}
+                      {u.role === Role.DOCTOR ? titleLabel(u) : ROLE_LABEL[u.role]}{u.hospital ? ` at ${u.hospital.name}` : ""} · {u.email} · {u.phone ?? "no phone"} · signed up {formatDate(u.createdAt.toISOString())}{" "}
                       {formatTime(u.createdAt.toISOString())}
                     </p>
                   </div>

@@ -7,8 +7,9 @@ import Avatar from "@/components/appointments/Avatar";
 import Modal from "@/components/ui/Modal";
 import useServerAction from "@/components/ui/useServerAction";
 import { fullPhone } from "@/lib/sms/phone";
+import { ROLE_LABEL, ROLE_LABEL_PLURAL } from "@/lib/roles";
 
-type StaffRole = "ADMIN" | "NURSE" | "PHARMACIST" | "RECEPTIONIST";
+export type StaffRole = "ADMIN" | "NURSE" | "PHARMACIST" | "RECEPTIONIST";
 
 export type StaffRow = {
   id: string;
@@ -26,17 +27,32 @@ export type StaffRow = {
 
 type Hospital = { id: string; name: string };
 
-const ROLE_LABEL: Record<StaffRole, string> = {
-  ADMIN: "Admin",
-  NURSE: "Nurse",
-  PHARMACIST: "Pharmacist",
-  RECEPTIONIST: "Receptionist",
+/** The Staff page's roles; Hospital Registration staff are managed under each hospital instead. */
+const STAFF_PAGE_ROLES: StaffRole[] = ["ADMIN", "NURSE", "PHARMACIST"];
+
+type Props = {
+  staff: StaffRow[];
+  hospitals: Hospital[];
+  currentUserId: string;
+  /** Roles listed and offered in the form. Default: the Staff page's roles. */
+  roles?: StaffRole[];
+  /** Ties the list and the form to one hospital (a hospital's Hospital Registration staff). */
+  hospital?: Hospital;
+  heading?: string;
+  subheading?: string;
+  addLabel?: string;
 };
-const ROLES = Object.keys(ROLE_LABEL) as StaffRole[];
 
-type Props = { staff: StaffRow[]; hospitals: Hospital[]; currentUserId: string };
-
-export default function StaffView({ staff, hospitals, currentUserId }: Props) {
+export default function StaffView({
+  staff,
+  hospitals,
+  currentUserId,
+  roles = STAFF_PAGE_ROLES,
+  hospital,
+  heading = "Staff",
+  subheading = "Admins, nurses and pharmacists. Hospital Registration staff are under Hospitals.",
+  addLabel = "Add Staff",
+}: Props) {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<StaffRole | "ALL">("ALL");
   const [editing, setEditing] = useState<StaffRow | "new" | null>(null);
@@ -57,8 +73,8 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
     <div className={busy ? "is-busy" : undefined}>
       <div className="appt-header">
         <div>
-          <h2 className="section-heading">Staff</h2>
-          <p className="section-sub">Admins, nurses, pharmacists and receptionists</p>
+          <h2 className="section-heading">{heading}</h2>
+          <p className="section-sub">{subheading}</p>
         </div>
         <div className="appt-header-actions">
           <label className="search">
@@ -66,11 +82,12 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search staff..." />
           </label>
           <button className="btn btn-primary btn-lg" onClick={() => setEditing("new")}>
-            <i className="fa-solid fa-plus btn-icon" /> Add Staff
+            <i className="fa-solid fa-plus btn-icon" /> {addLabel}
           </button>
         </div>
       </div>
 
+      {roles.length > 1 && (
       <div className="all-header">
         <div className="segmented" role="tablist">
           <button
@@ -81,7 +98,7 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
           >
             All ({staff.length})
           </button>
-          {ROLES.map((r) => (
+          {roles.map((r) => (
             <button
               key={r}
               role="tab"
@@ -89,16 +106,17 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
               className={roleFilter === r ? "on" : ""}
               onClick={() => setRoleFilter(r)}
             >
-              {ROLE_LABEL[r]}s ({count(r)})
+              {ROLE_LABEL_PLURAL[r]} ({count(r)})
             </button>
           ))}
         </div>
       </div>
+      )}
 
       {error && <p className="form-error page-error">{error}</p>}
 
       {visible.length === 0 ? (
-        <div className="empty-banner">No staff found.</div>
+        <div className="empty-banner">{query ? "No one matches your search." : `No ${roles.length === 1 ? ROLE_LABEL_PLURAL[roles[0]] : "staff"} yet.`}</div>
       ) : (
         <div className="card table-wrap">
           <table className="appt-table">
@@ -108,7 +126,7 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
                 <th>Role</th>
                 <th>Email</th>
                 <th>Phone</th>
-                <th>Hospital</th>
+                {!hospital && <th>Hospital</th>}
                 <th>Status</th>
                 <th />
               </tr>
@@ -132,7 +150,7 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
                     </td>
                     <td>{s.email}</td>
                     <td>{s.phone ?? "—"}</td>
-                    <td>{s.hospital?.name ?? "—"}</td>
+                    {!hospital && <td>{s.hospital?.name ?? "—"}</td>}
                     <td>
                       <span className={`status-pill ${s.isActive ? "status-confirmed" : "status-cancelled"}`}>
                         {s.isActive ? "Active" : "Inactive"}
@@ -182,7 +200,7 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
       )}
 
       {editing && (
-        <StaffForm member={editing === "new" ? null : editing} hospitals={hospitals} onClose={() => setEditing(null)} />
+        <StaffForm member={editing === "new" ? null : editing} hospitals={hospitals} roles={roles} hospital={hospital} addLabel={addLabel} onClose={() => setEditing(null)} />
       )}
     </div>
   );
@@ -191,16 +209,24 @@ export default function StaffView({ staff, hospitals, currentUserId }: Props) {
 function StaffForm({
   member,
   hospitals,
+  roles,
+  hospital,
+  addLabel,
   onClose,
 }: {
   member: StaffRow | null;
   hospitals: Hospital[];
+  roles: StaffRole[];
+  hospital?: Hospital;
+  addLabel: string;
   onClose: () => void;
 }) {
+  const [role, setRole] = useState<StaffRole>(member?.role ?? roles[0]);
+  const needsHospital = role === "RECEPTIONIST";
   const { busy, error, submitWith } = useServerAction();
 
   return (
-    <Modal title={member ? `Edit ${member.firstName} ${member.lastName}` : "Add Staff Member"} onClose={onClose} wide>
+    <Modal title={member ? `Edit ${member.firstName} ${member.lastName}` : addLabel} onClose={onClose} wide>
       <form onSubmit={submitWith(saveStaff, { onSuccess: onClose })} className="form-grid">
         <input type="hidden" name="id" value={member?.id ?? ""} />
         <label className="field">
@@ -227,20 +253,27 @@ function StaffForm({
           </span>
         </label>
         <span className="full-hide" />
+        {roles.length > 1 ? (
+          <label className="field">
+            <span>Role *</span>
+            <select name="role" value={role} onChange={(e) => setRole(e.target.value as StaffRole)} required>
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <input type="hidden" name="role" value={role} />
+        )}
+        {hospital ? (
+          <input type="hidden" name="hospitalId" value={hospital.id} />
+        ) : (
         <label className="field">
-          <span>Role *</span>
-          <select name="role" defaultValue={member?.role ?? "NURSE"} required>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>Hospital</span>
-          <select name="hospitalId" defaultValue={member?.hospital?.id ?? ""}>
-            <option value="">Not assigned</option>
+          <span>Hospital{needsHospital ? " *" : ""}</span>
+          <select name="hospitalId" defaultValue={member?.hospital?.id ?? ""} required={needsHospital}>
+            <option value="">{needsHospital ? "Choose the hospital" : "Not assigned"}</option>
             {hospitals.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.name}
@@ -248,6 +281,7 @@ function StaffForm({
             ))}
           </select>
         </label>
+        )}
         <label className="field">
           <span>Gender</span>
           <select name="gender" defaultValue={member?.gender ?? ""}>
@@ -274,7 +308,7 @@ function StaffForm({
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Saving..." : member ? "Save Changes" : "Add Staff"}
+            {busy ? "Saving..." : member ? "Save Changes" : addLabel}
           </button>
         </div>
       </form>

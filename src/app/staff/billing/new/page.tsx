@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<{ patient?: string; appointment?: string }> };
 
 export default async function StaffNewInvoicePage({ searchParams }: Props) {
-  await requireUser(Role.RECEPTIONIST);
-  return <NewInvoicePage basePath="/staff" searchParams={searchParams} />;
+  const staff = await requireUser(Role.RECEPTIONIST);
+  return <NewInvoicePage basePath="/staff" searchParams={searchParams} viewer={staff} />;
 }

@@ -11,6 +11,7 @@ import { sms } from "@/lib/sms/templates";
 import { formatInvoiceNumber, formatMoney } from "@/lib/money";
 import { invoicePayLink } from "@/lib/payments";
 import { type ActionResult, DENIED, dateValue, decimalValue, enumValue, fail, text } from "@/lib/form";
+import { canSeeAppointment, canSeeInvoice, scopedHospital } from "@/lib/patient-access";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -18,7 +19,10 @@ const MAX_AMOUNT = 1_000_000_000;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 export async function createInvoice(formData: FormData): Promise<ActionResult> {
-  if (!(await authorize(...FRONT_DESK_ROLES))) return DENIED;
+  const user = await authorize(...FRONT_DESK_ROLES);
+  if (!user) return DENIED;
+  // Hospital Registration bills at its own hospital.
+  const ownHospital = scopedHospital(user);
 
   const patientId = text(formData, "patientId");
   const appointmentId = text(formData, "appointmentId");
@@ -29,11 +33,12 @@ export async function createInvoice(formData: FormData): Promise<ActionResult> {
   const patient = await prisma.user.findFirst({ where: { id: patientId, role: Role.PATIENT } });
   if (!patient) return fail("Patient not found.");
 
-  let hospitalId: string | null = null;
+  let hospitalId: string | null = ownHospital ?? null;
   if (appointmentId) {
     const appt = await prisma.appointment.findUnique({ where: { id: appointmentId } });
     if (!appt || appt.patientId !== patientId) return fail("That appointment doesn't belong to this patient.");
-    hospitalId = appt.hospitalId;
+    if (!(await canSeeAppointment(user, appt.id))) return fail("That belongs to another hospital.");
+    hospitalId = appt.hospitalId ?? hospitalId;
   }
 
   const descriptions = formData.getAll("itemDescription").map((v) => String(v).trim());
@@ -92,6 +97,7 @@ export async function recordPayment(formData: FormData): Promise<ActionResult> {
   // Online payments are only ever recorded by the checkout, once the provider confirms them.
   const method = enumValue(formData, "method", Object.values(PaymentMethod).filter((m) => m !== "ONLINE"));
   if (!invoiceId) return fail("Invoice not found.");
+  if (!(await canSeeInvoice(user, invoiceId))) return fail("That belongs to another hospital.");
   if (!amount || !MONEY_PATTERN.test(amount)) return fail("Enter a valid amount (up to 2 decimal places).");
   if (!method) return fail("Choose a payment method.");
   // The doctor's share and any refund are sent out of the online payment, so the fee must come in that way.

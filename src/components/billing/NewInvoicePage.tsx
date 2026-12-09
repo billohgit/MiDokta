@@ -1,17 +1,20 @@
 import Link from "next/link";
-import { Role } from "@prisma/client";
+import { Role, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import InvoiceForm, { type BillableAppointment } from "./InvoiceForm";
 import { formatDate } from "@/components/appointments/shared";
 import { clinicianShort } from "@/lib/clinician";
+import { visibleAppointmentsWhere } from "@/lib/patient-access";
 
 type Props = {
+  /** Hospital Registration bills its hospital's visits; any patient can be billed (a walk-in may have signed up elsewhere). */
+  viewer?: Pick<User, "role" | "hospitalId">;
   basePath: string;
   searchParams: Promise<{ patient?: string; appointment?: string }>;
 };
 
 /** The new-invoice form, shared by the admin and receptionist portals. */
-export default async function NewInvoicePage({ basePath, searchParams }: Props) {
+export default async function NewInvoicePage({ basePath, searchParams, viewer }: Props) {
   const { patient: patientParam, appointment: appointmentParam } = await searchParams;
 
   const [patients, appointments] = await Promise.all([
@@ -21,7 +24,7 @@ export default async function NewInvoicePage({ basePath, searchParams }: Props) 
       orderBy: { firstName: "asc" },
     }),
     prisma.appointment.findMany({
-      where: { status: { in: ["CONFIRMED", "COMPLETED"] } },
+      where: { AND: [(viewer && visibleAppointmentsWhere(viewer)) ?? {}, { status: { in: ["CONFIRMED", "COMPLETED"] } }] },
       orderBy: { startsAt: "desc" },
       take: 500,
       include: { doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } }, _count: { select: { invoices: true } } },

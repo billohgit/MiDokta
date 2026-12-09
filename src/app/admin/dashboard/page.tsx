@@ -27,7 +27,7 @@ export default async function DashboardPage() {
     { label: "Nurses", value: count(Role.NURSE), icon: "fa-user-nurse" },
     { label: "Pharmacists", value: count(Role.PHARMACIST), icon: "fa-pills" },
     { label: "Admins", value: count(Role.ADMIN), icon: "fa-user-gear" },
-    { label: "Receptionists", value: count(Role.RECEPTIONIST), icon: "fa-receipt" },
+    { label: "Hospital Registration", value: count(Role.RECEPTIONIST), icon: "fa-id-card-clip" },
     { label: "Hospital", value: hospitals, icon: "fa-hospital" },
     { label: "Patients", value: count(Role.PATIENT), icon: "fa-bed-pulse" },
     { label: "Revenue (month)", value: formatMoney(Number(revenue._sum.amount ?? 0)), icon: "fa-sack-dollar" },
