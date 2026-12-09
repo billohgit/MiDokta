@@ -10,6 +10,7 @@ import { orderNumber } from "@/lib/pharmacy";
 import PayButton from "@/components/payments/PayButton";
 import { INVOICE_STATUS_CLASS, INVOICE_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "@/components/billing/shared";
 import { formatDate } from "@/components/appointments/shared";
+import { clinicianName } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function PatientInvoicePage({ params, searchParams }: Props
       checkouts: { where: { status: "PENDING" }, select: { id: true } },
       pharmacyOrder: { select: { id: true, number: true } },
       consultation: {
-        include: { doctor: { select: { firstName: true, lastName: true } }, payouts: { where: { kind: "REFUND" } } },
+        include: { doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } }, payouts: { where: { kind: "REFUND" } } },
       },
     },
   });
@@ -104,8 +105,8 @@ export default async function PatientInvoicePage({ params, searchParams }: Props
                   ? "Your refund couldn't be sent automatically. The clinic has been told and will send it to you."
                   : `Your refund is on its way to your ${WALLET_LABEL[booking.refundWallet]} ${booking.refundAccount}.`
               : booking.paidAt
-                ? `Your request has been sent to Dr. ${booking.doctor.firstName} ${booking.doctor.lastName}. If they decline or the visit is cancelled, the fee is refunded in full to your ${WALLET_LABEL[booking.refundWallet]} ${booking.refundAccount}.`
-                : `Your request goes to Dr. ${booking.doctor.firstName} ${booking.doctor.lastName} as soon as this is paid. If they decline or the visit is cancelled, the fee is refunded in full to your ${WALLET_LABEL[booking.refundWallet]} ${booking.refundAccount}.`}
+                ? `Your request has been sent to ${clinicianName(booking.doctor)}. If they decline or the visit is cancelled, the fee is refunded in full to your ${WALLET_LABEL[booking.refundWallet]} ${booking.refundAccount}.`
+                : `Your request goes to ${clinicianName(booking.doctor)} as soon as this is paid. If they decline or the visit is cancelled, the fee is refunded in full to your ${WALLET_LABEL[booking.refundWallet]} ${booking.refundAccount}.`}
           </p>
         )}
 

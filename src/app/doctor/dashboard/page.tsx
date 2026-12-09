@@ -8,6 +8,7 @@ import Calendar from "@/components/Calendar";
 import UpcomingEvents from "@/components/UpcomingEvents";
 import RatingFeedback from "@/components/ratings/RatingFeedback";
 import { formatAverage } from "@/components/ratings/Stars";
+import { clinicianName, titleLabel } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -64,10 +65,10 @@ export default async function DoctorDashboardPage() {
         <div>
           <p className="welcome-greeting">{greeting(now)},</p>
           <h2 className="welcome-name">
-            Dr. {doctor.firstName} {doctor.lastName}
+            {clinicianName(doctor)}
           </h2>
           <p className="welcome-meta">
-            {[doctor.specialty, hospital?.name].filter(Boolean).join(" · ") || "Complete your profile in Settings"}
+            {[titleLabel(doctor), doctor.specialty, hospital?.name].filter(Boolean).join(" · ")}
           </p>
         </div>
         <i className="fa-solid fa-stethoscope welcome-icon" aria-hidden="true" />

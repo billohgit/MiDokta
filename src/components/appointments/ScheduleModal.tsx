@@ -4,6 +4,7 @@ import { scheduleAppointment } from "@/app/actions/appointments";
 import Modal from "@/components/ui/Modal";
 import useServerAction from "@/components/ui/useServerAction";
 import { type Person, fullName } from "./shared";
+import { clinicianName } from "@/lib/clinician";
 
 /** `doctors` is null when a doctor is scheduling for themselves. */
 type Props = { patients: Person[]; doctors: Person[] | null; onClose: () => void };
@@ -35,7 +36,7 @@ export default function ScheduleModal({ patients, doctors, onClose }: Props) {
               <option value="">Unassigned (pending request)</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  Dr. {fullName(d)}
+                  {clinicianName({ ...d, clinicianTitle: d.clinicianTitle ?? null })}
                 </option>
               ))}
             </select>

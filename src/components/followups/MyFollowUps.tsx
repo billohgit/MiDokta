@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { referralTarget } from "@/lib/followups";
 import { formatDate, formatTime } from "@/components/appointments/shared";
+import { clinicianShort } from "@/lib/clinician";
 
 /** How a test reads to the patient. They see a result only once their doctor has reviewed it and they've been told. */
 const TEST_FOR_PATIENT = {
@@ -24,7 +25,7 @@ const REFERRAL_FOR_PATIENT = {
 /** The patient's own tests and referrals, on their records page. */
 export default async function MyFollowUps({ patientId }: { patientId: string }) {
   const [tests, referrals] = await Promise.all([
-    prisma.diagnosticTest.findMany({ where: { patientId }, orderBy: { createdAt: "desc" }, take: 30, include: { orderedBy: { select: { lastName: true } } } }),
+    prisma.diagnosticTest.findMany({ where: { patientId }, orderBy: { createdAt: "desc" }, take: 30, include: { orderedBy: { select: { firstName: true, lastName: true, clinicianTitle: true } } } }),
     prisma.referral.findMany({ where: { patientId, status: { not: "CANCELLED" } }, orderBy: { createdAt: "desc" }, take: 20, include: { toDoctor: true } }),
   ]);
   if (tests.length + referrals.length === 0) return null;
@@ -58,7 +59,7 @@ export default async function MyFollowUps({ patientId }: { patientId: string }) 
                 <i className="fa-solid fa-vial" /> {t.name}
               </h3>
               <p className="section-sub">
-                {TEST_FOR_PATIENT[t.status]} · ordered by Dr. {t.orderedBy.lastName} on {formatDate(t.createdAt.toISOString())}
+                {TEST_FOR_PATIENT[t.status]} · ordered by {clinicianShort(t.orderedBy)} on {formatDate(t.createdAt.toISOString())}
               </p>
               {ready && (
                 <>

@@ -7,6 +7,7 @@ import { PREVENTION_TIPS, tipOfTheWeek } from "@/lib/malaria/screening";
 import { formatDate } from "@/components/appointments/shared";
 import { OUTCOME_LABEL, STATUS_CLASS, STATUS_LABEL } from "@/components/malaria/shared";
 import { OutcomeQuestion, StartCheckButton, TakeDoseButton } from "@/components/malaria/PatientActions";
+import { clinicianShort } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function PatientMalariaPage() {
       where: { patientId: patient.id },
       orderBy: { createdAt: "desc" },
       take: 10,
-      include: { doses: true, planApprovedBy: { select: { lastName: true } } },
+      include: { doses: true, planApprovedBy: { select: { firstName: true, lastName: true, clinicianTitle: true } } },
     }),
     prisma.malariaScreening.findMany({ where: { patientId: patient.id }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
@@ -104,7 +105,7 @@ export default async function PatientMalariaPage() {
   );
 }
 
-type Case = Prisma.MalariaCaseGetPayload<{ include: { doses: true; planApprovedBy: { select: { lastName: true } } } }>;
+type Case = Prisma.MalariaCaseGetPayload<{ include: { doses: true; planApprovedBy: { select: { firstName: true, lastName: true, clinicianTitle: true } } } }>;
 
 function OpenCase({ c }: { c: Case }) {
   const day = treatmentDay(c);
@@ -155,7 +156,7 @@ function OpenCase({ c }: { c: Case }) {
       {c.status === "TREATMENT" && c.planDays && (
         <>
           <p className="malaria-plan">
-            <strong>Your treatment{c.planApprovedBy ? `, approved by Dr. ${c.planApprovedBy.lastName}` : ""}:</strong> {c.planText}
+            <strong>Your treatment{c.planApprovedBy ? `, approved by ${clinicianShort(c.planApprovedBy)}` : ""}:</strong> {c.planText}
           </p>
           {c.pharmacyName && (
             <div className="malaria-place">

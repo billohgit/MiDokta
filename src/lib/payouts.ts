@@ -10,6 +10,7 @@ import { queueSms } from "@/lib/sms";
 import { SMS_BRAND } from "@/lib/sms/templates";
 import { hasCountryCode, normalizePhone } from "@/lib/sms/phone";
 import { formatDate } from "@/components/appointments/shared";
+import { clinicianName } from "@/lib/clinician";
 
 /**
  * Money sent out of the platform's account: a doctor's share of a consultation fee, a pharmacy's
@@ -255,7 +256,7 @@ async function describe(p: Payout) {
     patient: c.patient,
     invoiceId: c.invoiceId,
     what: `${c.patient.firstName} ${c.patient.lastName}'s visit on ${formatDate(c.startsAt.toISOString())}`,
-    recipientName: `Dr. ${c.doctor.firstName} ${c.doctor.lastName}`,
+    recipientName: clinicianName(c.doctor),
     recipientLink: "/doctor/settings",
     patientLink: `/patient/billing/${c.invoiceId}`,
   };

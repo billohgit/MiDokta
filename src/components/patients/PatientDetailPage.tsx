@@ -37,7 +37,7 @@ export default async function PatientDetailPage({ id, basePath, canManage = fals
     prisma.appointment.findMany({
       where: { patientId: id },
       orderBy: { startsAt: "desc" },
-      include: { doctor: { select: { firstName: true, lastName: true } } },
+      include: { doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } } },
     }),
     prisma.invoice.findMany({ where: { patientId: id }, orderBy: { createdAt: "desc" } }),
   ]);

@@ -22,6 +22,7 @@ export const chatUserSelect = {
   lastName: true,
   avatarUrl: true,
   role: true,
+  clinicianTitle: true,
   phone: true,
   smsOptIn: true,
 } as const;
@@ -34,6 +35,7 @@ export const toChatUser = (u: ChatUserRow): ChatUser => ({
   lastName: u.lastName,
   avatarUrl: u.avatarUrl,
   role: u.role,
+  clinicianTitle: u.clinicianTitle,
   canSignIn: PORTAL_ROLES.includes(u.role),
   smsReachable: u.smsOptIn && !!normalizePhone(u.phone),
 });

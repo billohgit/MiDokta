@@ -11,6 +11,7 @@ import { SMS_BRAND, gsmSafe } from "@/lib/sms/templates";
 import { notifyUsers } from "@/lib/notifications";
 import { bookConsultation } from "@/lib/consultations";
 import { formatDate, formatTime } from "@/components/appointments/shared";
+import { clinicianShort } from "@/lib/clinician";
 
 /**
  * Doctors booking a visit for someone who isn't on MiDokta yet. The person is texted a link to
@@ -48,7 +49,7 @@ export async function createInvite(n: NewInvite): Promise<{ ok: true; invite: Pa
 
   const link = `${await appBaseUrl()}/invite/${invite.token}`;
   const visit = n.visitType === "VIDEO_CALL" ? "a video visit" : "a visit";
-  const body = `${SMS_BRAND}: Hi ${n.firstName}, Dr. ${n.doctor.lastName} booked you ${visit} on ${when(n.startsAt)}${fee ? ` (fee ${formatMoney(fee.toString())}, paid online)` : ""}. Register to confirm: ${link}`;
+  const body = `${SMS_BRAND}: Hi ${n.firstName}, ${clinicianShort(n.doctor)} booked you ${visit} on ${when(n.startsAt)}${fee ? ` (fee ${formatMoney(fee.toString())}, paid online)` : ""}. Register to confirm: ${link}`;
   await queueSmsToNumber(n.phone, gsmSafe(body), "PATIENT_INVITE", n.doctor.id);
   return { ok: true, invite };
 }

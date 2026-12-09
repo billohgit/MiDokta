@@ -12,7 +12,8 @@ import { AVATAR_TYPES, deleteAvatar, deleteIdCard, saveAvatar, saveIdCard } from
 import { verifyIdentity } from "@/lib/verification";
 import { normalizePhone } from "@/lib/sms/phone";
 import { notifyRoles } from "@/lib/notifications";
-import { SIGNUP_ROLES } from "@/lib/roles";
+import { SIGNUP_CHOICES, signupRole } from "@/lib/roles";
+import { titleLabel } from "@/lib/clinician";
 import { checkLoginCode, redeemLoginCode, sendLoginCode } from "@/lib/login-codes";
 import { findAccount, resetPassword, sendResetCode } from "@/lib/password-reset";
 import { looksLikeEmail, readIdentifier } from "@/lib/identifier";
@@ -234,7 +235,8 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
 
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirmPassword") ?? "");
-  const role = enumValue(formData, "role", SIGNUP_ROLES);
+  const choice = enumValue(formData, "role", SIGNUP_CHOICES);
+  const { role, clinicianTitle } = choice ? signupRole(choice) : { role: null, clinicianTitle: null };
   const id = readIdentifier(values.identifier);
   // Without an email the account gets a hidden placeholder one (emails must be unique); without a
   // phone number there are no texted codes or SMS reminders.
@@ -281,6 +283,7 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
         email: email ?? placeholderEmail(),
         phone,
         role,
+        clinicianTitle,
         mainIllness: isPatient && values.mainIllness ? values.mainIllness : null,
         avatarUrl,
         idCardUrl,
@@ -303,7 +306,7 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
   await notifyRoles([Role.ADMIN], {
     type: "GENERAL",
     title: "New account awaiting approval",
-    body: `${user.firstName} ${user.lastName} (${user.role.toLowerCase()}) signed up and needs activating.`,
+    body: `${user.firstName} ${user.lastName} (${(clinicianTitle ? titleLabel({ clinicianTitle }) : user.role).toLowerCase()}) signed up and needs activating.`,
     link: "/admin/verifications",
   });
 

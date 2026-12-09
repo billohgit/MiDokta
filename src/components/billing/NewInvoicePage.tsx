@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import InvoiceForm, { type BillableAppointment } from "./InvoiceForm";
 import { formatDate } from "@/components/appointments/shared";
+import { clinicianShort } from "@/lib/clinician";
 
 type Props = {
   basePath: string;
@@ -23,14 +24,14 @@ export default async function NewInvoicePage({ basePath, searchParams }: Props) 
       where: { status: { in: ["CONFIRMED", "COMPLETED"] } },
       orderBy: { startsAt: "desc" },
       take: 500,
-      include: { doctor: { select: { firstName: true, lastName: true } }, _count: { select: { invoices: true } } },
+      include: { doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } }, _count: { select: { invoices: true } } },
     }),
   ]);
 
   const billable: BillableAppointment[] = appointments.map((a) => ({
     id: a.id,
     patientId: a.patientId,
-    label: `${formatDate(a.startsAt.toISOString())} · ${a.title}${a.doctor ? ` · Dr. ${a.doctor.lastName}` : ""}`,
+    label: `${formatDate(a.startsAt.toISOString())} · ${a.title}${a.doctor ? ` · ${clinicianShort(a.doctor)}` : ""}`,
     title: a.title,
     alreadyInvoiced: a._count.invoices > 0,
   }));

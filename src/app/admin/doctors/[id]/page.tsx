@@ -11,6 +11,7 @@ import DoctorDetailActions from "@/components/doctors/DoctorDetailActions";
 import RatingFeedback from "@/components/ratings/RatingFeedback";
 import Stars, { formatAverage } from "@/components/ratings/Stars";
 import type { DoctorRow } from "@/components/doctors/types";
+import { clinicianName, titleLabel } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export default async function AdminDoctorDetailPage({ params }: { params: Promis
     smsOptIn: doctor.smsOptIn,
     avatarUrl: doctor.avatarUrl,
     gender: doctor.gender,
+    clinicianTitle: doctor.clinicianTitle,
     specialty: doctor.specialty,
     licenseNumber: doctor.licenseNumber,
     experienceYears: doctor.experienceYears,
@@ -71,6 +73,7 @@ export default async function AdminDoctorDetailPage({ params }: { params: Promis
     ["Email", doctor.email],
     ["Phone Number", doctor.phone],
     ["Hospital", doctor.hospital?.name ?? null],
+    ["Title", titleLabel(doctor)],
     ["Specialty", doctor.specialty],
     ["License Number", doctor.licenseNumber],
     ["Experience", doctor.experienceYears !== null ? `${doctor.experienceYears} years` : null],
@@ -88,9 +91,9 @@ export default async function AdminDoctorDetailPage({ params }: { params: Promis
         <Avatar person={doctor} size={120} online={doctor.isActive} />
         <div className="doctor-profile-main">
           <h2 className="profile-name">
-            Dr. {doctor.firstName} {doctor.lastName}
+            {clinicianName(doctor)}
           </h2>
-          <p className="profile-role">{doctor.specialty ?? "General Practice"}</p>
+          <p className="profile-role">{[titleLabel(doctor), doctor.specialty].filter(Boolean).join(" · ")}</p>
           {rating && (
             <p className="profile-rating">
               <Stars value={rating.average} /> {formatAverage(rating.average)} · {rating.count} rating{rating.count === 1 ? "" : "s"}

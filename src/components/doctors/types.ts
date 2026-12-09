@@ -1,4 +1,4 @@
-import type { Gender } from "@prisma/client";
+import type { Gender, ClinicianTitle } from "@prisma/client";
 
 export type Hospital = { id: string; name: string };
 
@@ -6,6 +6,7 @@ export type DoctorRow = {
   id: string;
   firstName: string;
   lastName: string;
+  clinicianTitle: ClinicianTitle | null;
   email: string;
   phone: string | null;
   smsOptIn: boolean;

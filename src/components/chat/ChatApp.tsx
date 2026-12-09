@@ -16,7 +16,7 @@ import {
   type ConversationSummary,
   MAX_MESSAGE_LENGTH,
   MAX_SMS_MESSAGE_LENGTH,
-  ROLE_LABEL,
+  roleLabel,
   type SmsSummary,
   conversationTitle,
   displayName,
@@ -498,8 +498,8 @@ function Thread({ conversation, me, smsLive, attachments, onBack, onToggleInfo, 
     ? conversation.participants.map((p) => (p.id === me.id ? "You" : p.firstName)).join(", ")
     : other
       ? other.canSignIn
-        ? ROLE_LABEL[other.role]
-        : `${ROLE_LABEL[other.role]} · ${other.smsReachable ? "receives your messages by SMS" : "no phone number for SMS"}`
+        ? roleLabel(other)
+        : `${roleLabel(other)} · ${other.smsReachable ? "receives your messages by SMS" : "no phone number for SMS"}`
       : "";
 
   return (

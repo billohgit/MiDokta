@@ -34,6 +34,7 @@ export default async function AdminDoctorsPage() {
     smsOptIn: d.smsOptIn,
     avatarUrl: d.avatarUrl,
     gender: d.gender,
+    clinicianTitle: d.clinicianTitle,
     specialty: d.specialty,
     licenseNumber: d.licenseNumber,
     experienceYears: d.experienceYears,

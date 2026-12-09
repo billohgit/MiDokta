@@ -7,6 +7,7 @@ import { formatDate, formatTime } from "@/components/appointments/shared";
 import Timeline from "./Timeline";
 import ReferralActions from "./ReferralActions";
 import { REFERRAL_STATUS_CLASS, REFERRAL_STATUS_LABEL, URGENCY_CLASS, URGENCY_LABEL } from "./shared";
+import { clinicianName } from "@/lib/clinician";
 
 const at = (d: Date) => `${formatDate(d.toISOString())}, ${formatTime(d.toISOString())}`;
 /** For a datetime-local input. */
@@ -18,11 +19,11 @@ export default async function ReferralDetail({ id, user, basePath }: { id: strin
     where: { id },
     include: {
       patient: { select: { id: true, firstName: true, lastName: true, phone: true } },
-      referredBy: { select: { firstName: true, lastName: true } },
-      toDoctor: { select: { firstName: true, lastName: true, specialty: true } },
+      referredBy: { select: { firstName: true, lastName: true, clinicianTitle: true } },
+      toDoctor: { select: { firstName: true, lastName: true, specialty: true, clinicianTitle: true } },
       navigator: { select: { id: true, firstName: true, lastName: true } },
-      closedBy: { select: { firstName: true, lastName: true } },
-      events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { firstName: true, lastName: true, role: true } } } },
+      closedBy: { select: { firstName: true, lastName: true, clinicianTitle: true } },
+      events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { firstName: true, lastName: true, role: true, clinicianTitle: true } } } },
     },
   });
   // Doctors follow the referrals they made or received.
@@ -51,7 +52,7 @@ export default async function ReferralDetail({ id, user, basePath }: { id: strin
               <Link href={`${basePath}/patients/${r.patient.id}`} className="table-link">
                 {r.patient.firstName} {r.patient.lastName}
               </Link>
-              {r.patient.phone && ` · ${r.patient.phone}`} · to {referralTarget(r)} · by Dr. {r.referredBy.firstName} {r.referredBy.lastName} on{" "}
+              {r.patient.phone && ` · ${r.patient.phone}`} · to {referralTarget(r)} · by {clinicianName(r.referredBy)} on{" "}
               {formatDate(r.createdAt.toISOString())}
             </p>
           </div>
@@ -118,7 +119,7 @@ export default async function ReferralDetail({ id, user, basePath }: { id: strin
               <dd>
                 {r.closureNote}
                 <div className="section-sub">
-                  {r.closedBy ? `Dr. ${r.closedBy.firstName} ${r.closedBy.lastName}, ` : ""}
+                  {r.closedBy ? `${clinicianName(r.closedBy)}, ` : ""}
                   {at(r.closedAt)}
                 </div>
               </dd>

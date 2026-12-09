@@ -9,9 +9,10 @@ import { formatDate, formatTime } from "@/components/appointments/shared";
 import Timeline from "@/components/followups/Timeline";
 import { FOR_WHOM_LABEL, STATUS_CLASS, STATUS_LABEL } from "./shared";
 import CaseActions from "./CaseActions";
+import { personName } from "@/lib/clinician";
 
 const when = (d: Date) => `${formatDate(d.toISOString())}, ${formatTime(d.toISOString())}`;
-const person = (u: { firstName: string; lastName: string; role: string } | null) => (u ? `${u.role === "DOCTOR" ? "Dr. " : ""}${u.firstName} ${u.lastName}` : null);
+const person = (u: Parameters<typeof personName>[0] | null) => (u ? personName(u) : null);
 
 /** One malaria case: the check, the referral, the test, the plan, adherence and the timeline. */
 export default async function CaseDetail({ id, user, basePath }: { id: string; user: User; basePath: string }) {
@@ -24,7 +25,7 @@ export default async function CaseDetail({ id, user, basePath }: { id: string; u
       testedBy: true,
       planDraftedBy: true,
       planApprovedBy: true,
-      events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { firstName: true, lastName: true, role: true } } } },
+      events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { firstName: true, lastName: true, role: true, clinicianTitle: true } } } },
     },
   });
   if (!c) notFound();

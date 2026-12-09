@@ -29,7 +29,7 @@ export function ratableVisits(patientId: string, take: number) {
       id: true,
       title: true,
       startsAt: true,
-      doctor: { select: { firstName: true, lastName: true } },
+      doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } },
       rating: { select: { stars: true, comment: true } },
     },
   });

@@ -1,6 +1,7 @@
 import { Role, type VerificationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { titleLabel } from "@/lib/clinician";
 import { CHECKS, type VerificationReport } from "@/lib/verification";
 import { formatDate, formatTime } from "@/components/appointments/shared";
 import VerificationActions from "@/components/verifications/VerificationActions";
@@ -60,7 +61,7 @@ export default async function AdminVerificationsPage() {
                       {u.firstName} {u.lastName}
                     </h3>
                     <p className="section-sub">
-                      {roleLabel(u.role)} · {u.email} · {u.phone ?? "no phone"} · signed up {formatDate(u.createdAt.toISOString())}{" "}
+                      {u.role === Role.DOCTOR ? titleLabel(u) : roleLabel(u.role)} · {u.email} · {u.phone ?? "no phone"} · signed up {formatDate(u.createdAt.toISOString())}{" "}
                       {formatTime(u.createdAt.toISOString())}
                     </p>
                   </div>

@@ -1,7 +1,8 @@
-import type { CareEvent } from "@prisma/client";
+import type { CareEvent, ClinicianTitle } from "@prisma/client";
 import { formatDate, formatTime } from "@/components/appointments/shared";
+import { personName } from "@/lib/clinician";
 
-type Event = CareEvent & { actor: { firstName: string; lastName: string; role: string } | null };
+type Event = CareEvent & { actor: { firstName: string; lastName: string; role: string; clinicianTitle: ClinicianTitle | null } | null };
 
 const ICON: Record<string, string> = {
   STATUS: "fa-circle-check",
@@ -25,7 +26,7 @@ export default function Timeline({ events }: { events: Event[] }) {
               <p>{e.text}</p>
               <span className="section-sub">
                 {formatDate(e.createdAt.toISOString())}, {formatTime(e.createdAt.toISOString())}
-                {e.actor ? ` · ${e.actor.role === "DOCTOR" ? "Dr. " : ""}${e.actor.firstName} ${e.actor.lastName}` : e.kind === "ALERT" ? " · automatic alert" : ""}
+                {e.actor ? ` · ${personName(e.actor)}` : e.kind === "ALERT" ? " · automatic alert" : ""}
               </span>
             </div>
           </li>

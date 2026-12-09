@@ -1,4 +1,5 @@
-import type { MessageSource, Role } from "@prisma/client";
+import type { ClinicianTitle, MessageSource, Role } from "@prisma/client";
+import { personName, titleShort } from "@/lib/clinician";
 
 export type ChatUser = {
   id: string;
@@ -6,6 +7,8 @@ export type ChatUser = {
   lastName: string;
   avatarUrl: string | null;
   role: Role;
+  /** Doctor, physician or CHO, for clinicians; null for everyone else. */
+  clinicianTitle: ClinicianTitle | null;
   /** Has a portal to read messages in; everyone else is reached by SMS only. */
   canSignIn: boolean;
   /** Has a valid phone number and hasn't opted out of SMS. */
@@ -70,8 +73,7 @@ export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_SMS_MESSAGE_LENGTH = 450;
 
 
-export const displayName = (u: Pick<ChatUser, "firstName" | "lastName" | "role">) =>
-  `${u.role === "DOCTOR" ? "Dr. " : ""}${u.firstName} ${u.lastName}`;
+export const displayName = (u: Pick<ChatUser, "firstName" | "lastName" | "role" | "clinicianTitle">) => personName(u);
 
 /** Title shown for a conversation from `meId`'s point of view. */
 export function conversationTitle(c: ConversationSummary, meId: string) {
@@ -88,3 +90,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   RECEPTIONIST: "Receptionist",
   PATIENT: "Patient",
 };
+
+/** "Doctor", "Physician", "CHO", "Nurse"..., for the line under a name. */
+export const roleLabel = (u: Pick<ChatUser, "role" | "clinicianTitle">) => (u.role === "DOCTOR" ? titleShort(u) : ROLE_LABEL[u.role]);

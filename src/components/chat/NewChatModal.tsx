@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { createGroupConversation, startDirectConversation } from "@/app/actions/chat";
 import Avatar from "@/components/appointments/Avatar";
 import Modal from "@/components/ui/Modal";
-import { type ChatUser, ROLE_LABEL, displayName } from "./types";
+import { type ChatUser, roleLabel, displayName } from "./types";
 
 type Props = {
   contacts: ChatUser[];
@@ -37,7 +37,7 @@ export default function NewChatModal({ contacts, allowGroups = true, onClose, on
   const unreachable = (c: ChatUser) => !c.canSignIn && !c.smsReachable;
 
   const note = (c: ChatUser) =>
-    c.canSignIn ? ROLE_LABEL[c.role] : `${ROLE_LABEL[c.role]} · ${c.smsReachable ? "by SMS" : "no phone for SMS"}`;
+    c.canSignIn ? roleLabel(c) : `${roleLabel(c)} · ${c.smsReachable ? "by SMS" : "no phone for SMS"}`;
 
   const startDirect = (userId: string) =>
     startTransition(async () => {

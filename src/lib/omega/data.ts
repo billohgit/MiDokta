@@ -8,6 +8,7 @@ import { myUpcomingAppointments } from "@/lib/patient-portal";
 import { contactsWhere } from "@/lib/chat";
 import { formatDate, formatTime } from "@/components/appointments/shared";
 import type { OmegaProposal } from "./types";
+import { clinicianName, clinicianShort } from "@/lib/clinician";
 
 /**
  * What Omega can look up for a patient, and the actions it can offer them. Used by the AI's tools
@@ -16,7 +17,7 @@ import type { OmegaProposal } from "./types";
  */
 
 const when = (d: Date) => `${formatDate(d.toISOString())} at ${formatTime(d.toISOString())}`;
-const doctorName = (d: Pick<User, "firstName" | "lastName">) => `Dr. ${d.firstName} ${d.lastName}`;
+const doctorName = clinicianName;
 
 // ---- Look-ups --------------------------------------------------------------------------------------
 
@@ -39,7 +40,7 @@ export async function upcomingAppointments(patientId: string) {
 /** Tests and referrals as the patient may see them: a result only once their doctor has told them. */
 export async function testsAndReferrals(patientId: string) {
   const [tests, referrals] = await Promise.all([
-    prisma.diagnosticTest.findMany({ where: { patientId, status: { not: "CANCELLED" } }, orderBy: { createdAt: "desc" }, take: 10, include: { orderedBy: { select: { lastName: true } } } }),
+    prisma.diagnosticTest.findMany({ where: { patientId, status: { not: "CANCELLED" } }, orderBy: { createdAt: "desc" }, take: 10, include: { orderedBy: { select: { firstName: true, lastName: true, clinicianTitle: true } } } }),
     prisma.referral.findMany({ where: { patientId, status: { not: "CANCELLED" } }, orderBy: { createdAt: "desc" }, take: 10, include: { toDoctor: true } }),
   ]);
   return {
@@ -47,7 +48,7 @@ export async function testsAndReferrals(patientId: string) {
       const ready = t.status === "COMMUNICATED";
       return {
         name: t.name,
-        ordered: `${formatDate(t.createdAt.toISOString())} by Dr. ${t.orderedBy.lastName}`,
+        ordered: `${formatDate(t.createdAt.toISOString())} by ${clinicianShort(t.orderedBy)}`,
         status: ready ? "result ready" : t.status === "ORDERED" ? "waiting for the sample" : t.status === "COLLECTED" ? "waiting for the result" : "the doctor is reviewing the result",
         result: ready ? t.result : null,
         doctor_note: ready ? t.reviewNote : null,

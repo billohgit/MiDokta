@@ -7,6 +7,7 @@ import { PORTAL_TOKEN, notifyRoles, notifyUsers } from "@/lib/notifications";
 import { FRONT_DESK_ROLES } from "@/lib/roles";
 import { platformFeeOf, startPayout } from "@/lib/payouts";
 import { formatDate, formatTime } from "@/components/appointments/shared";
+import { clinicianName, clinicianShort } from "@/lib/clinician";
 
 /**
  * Consultation fees. A doctor sets a fee; a patient booking them pays it online first, and only then
@@ -47,7 +48,7 @@ export async function bookConsultation(b: Booking): Promise<string> {
       hospitalId,
       total: b.fee,
       notes: `Consultation fee, paid when booking. Refunded in full if the visit is declined or cancelled.`,
-      items: { create: [{ description: `Consultation with Dr. ${b.doctor.firstName} ${b.doctor.lastName}`, quantity: 1, unitPrice: b.fee }] },
+      items: { create: [{ description: `Consultation with ${clinicianName(b.doctor)}`, quantity: 1, unitPrice: b.fee }] },
       consultation: {
         create: {
           patientId: b.patient.id,
@@ -131,8 +132,8 @@ export async function onAppointmentStatusChanged(appointmentId: string, status: 
       title: kind === "REFUND" ? "Refund needs checking" : "Doctor payment needs checking",
       body:
         kind === "REFUND"
-          ? `${c.patient.firstName} ${c.patient.lastName}'s visit was marked ${status.toLowerCase()} after Dr. ${c.doctor.lastName} was paid. Refund the patient by hand if they're owed one.`
-          : `${c.patient.firstName} ${c.patient.lastName}'s visit was marked completed after their fee was refunded. Pay Dr. ${c.doctor.lastName} by hand if they're owed.`,
+          ? `${c.patient.firstName} ${c.patient.lastName}'s visit was marked ${status.toLowerCase()} after ${clinicianShort(c.doctor)} was paid. Refund the patient by hand if they're owed one.`
+          : `${c.patient.firstName} ${c.patient.lastName}'s visit was marked completed after their fee was refunded. Pay ${clinicianShort(c.doctor)} by hand if they're owed.`,
       link: `${PORTAL_TOKEN}/billing/${c.invoiceId}`,
     });
     return;

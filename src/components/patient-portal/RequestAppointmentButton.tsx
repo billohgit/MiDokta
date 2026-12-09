@@ -10,7 +10,7 @@ import { WALLET_OPTIONS } from "@/components/payments/wallets";
 import { fullPhone } from "@/lib/sms/phone";
 
 /** `fee` is formatted, or null when booking the doctor is free. */
-type Doctor = { id: string; name: string; specialty: string | null; fee: string | null };
+type Doctor = { id: string; name: string; title: string; specialty: string | null; fee: string | null };
 
 /**
  * "Request an appointment" button and form. The clinic or the doctor confirms the time. For a doctor
@@ -76,11 +76,11 @@ export default function RequestAppointmentButton({
                 <span>Doctor *</span>
                 <select name="doctorId" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} required>
                   <option value="" disabled>
-                    Choose a doctor
+                    Choose a doctor, physician or CHO
                   </option>
                   {doctors.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.name}
+                      {d.name} · {d.title}
                       {d.specialty ? ` · ${d.specialty}` : ""}
                       {d.fee ? ` · ${d.fee}` : ""}
                     </option>

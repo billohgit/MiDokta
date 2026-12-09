@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { referralDelay, referralTarget, testDelay } from "@/lib/followups";
 import { formatDate } from "@/components/appointments/shared";
 import { REFERRAL_STATUS_CLASS, REFERRAL_STATUS_LABEL, TEST_STATUS_CLASS, TEST_STATUS_LABEL, URGENCY_CLASS, URGENCY_LABEL } from "./shared";
+import { clinicianShort } from "@/lib/clinician";
 
 const TABS = { tests: "Tests & results", referrals: "Referrals" } as const;
 const SHOWS = { action: "Needs action", open: "All open", closed: "Finished" } as const;
@@ -33,7 +34,7 @@ export default async function FollowUpsBoard({ user, basePath, tab: askedTab, sh
   const [tests, referrals] = await Promise.all([
     prisma.diagnosticTest.findMany({
       where: { ...testScope(user), status: closed ? { in: ["COMMUNICATED", "CANCELLED"] } : { in: [...OPEN_TESTS] } },
-      include: { patient: { select: { firstName: true, lastName: true } }, orderedBy: { select: { lastName: true } } },
+      include: { patient: { select: { firstName: true, lastName: true } }, orderedBy: { select: { firstName: true, lastName: true, clinicianTitle: true } } },
       orderBy: closed ? { updatedAt: "desc" } : { dueAt: "asc" },
       take: closed ? 100 : 500,
     }),
@@ -41,8 +42,8 @@ export default async function FollowUpsBoard({ user, basePath, tab: askedTab, sh
       where: { ...referralScope(user), status: closed ? { in: ["CLOSED", "CANCELLED"] } : { in: [...OPEN_REFERRALS] } },
       include: {
         patient: { select: { firstName: true, lastName: true } },
-        referredBy: { select: { lastName: true } },
-        toDoctor: { select: { firstName: true, lastName: true } },
+        referredBy: { select: { firstName: true, lastName: true, clinicianTitle: true } },
+        toDoctor: { select: { firstName: true, lastName: true, clinicianTitle: true } },
         navigator: { select: { firstName: true, lastName: true } },
       },
       orderBy: closed ? { updatedAt: "desc" } : { createdAt: "asc" },
@@ -126,7 +127,7 @@ export default async function FollowUpsBoard({ user, basePath, tab: askedTab, sh
                       <span className={`status-pill ${TEST_STATUS_CLASS[t.status]}`}>{TEST_STATUS_LABEL[t.status]}</span>
                     </td>
                     <td>{formatDate(t.dueAt.toISOString())}</td>
-                    {user.role !== Role.DOCTOR && <td>Dr. {t.orderedBy.lastName}</td>}
+                    {user.role !== Role.DOCTOR && <td>{clinicianShort(t.orderedBy)}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -168,7 +169,7 @@ export default async function FollowUpsBoard({ user, basePath, tab: askedTab, sh
                   <td>{r.navigator ? `${r.navigator.firstName} ${r.navigator.lastName}` : <span className="section-sub">Unassigned</span>}</td>
                   <td>
                     {formatDate(r.createdAt.toISOString())}
-                    <div className="section-sub">by Dr. {r.referredBy.lastName}</div>
+                    <div className="section-sub">by {clinicianShort(r.referredBy)}</div>
                   </td>
                 </tr>
               ))}

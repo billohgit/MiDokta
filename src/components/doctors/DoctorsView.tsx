@@ -7,6 +7,7 @@ import { formatAverage } from "@/components/ratings/Stars";
 import DoctorFormModal from "./DoctorFormModal";
 import useDoctorActions from "./useDoctorActions";
 import type { DoctorRow, Hospital } from "./types";
+import { clinicianName, titleLabel } from "@/lib/clinician";
 
 type Props = { doctors: DoctorRow[]; hospitals: Hospital[] };
 
@@ -73,9 +74,9 @@ export default function DoctorsView({ doctors, hospitals }: Props) {
               </span>
               <Avatar person={d} size={96} online={d.isActive} />
               <h3 className="doctor-name">
-                Dr. {d.firstName} {d.lastName}
+                {clinicianName(d)}
               </h3>
-              <p className="doctor-specialty">{d.specialty ?? "General Practice"}</p>
+              <p className="doctor-specialty">{[titleLabel(d), d.specialty].filter(Boolean).join(" · ")}</p>
               <p className="doctor-meta">
                 <i className="fa-solid fa-hospital" /> {d.hospital?.name ?? "No hospital assigned"}
               </p>
@@ -117,7 +118,7 @@ export default function DoctorsView({ doctors, hospitals }: Props) {
                   className="icon-btn danger"
                   onClick={() => remove(d)}
                   disabled={busy}
-                  aria-label={`Delete Dr. ${d.firstName} ${d.lastName}`}
+                  aria-label={`Delete ${clinicianName(d)}`}
                   title="Delete"
                 >
                   <i className="fa-solid fa-trash" />

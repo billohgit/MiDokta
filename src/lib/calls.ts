@@ -8,6 +8,7 @@ import { notifyUsers } from "@/lib/notifications";
 import { queueSms } from "@/lib/sms";
 import { sms } from "@/lib/sms/templates";
 import { CALL_ROLES } from "@/lib/roles";
+import { personName } from "@/lib/clinician";
 
 /**
  * Video calls between doctors and their patients, placed inside the app. The caller rings the other
@@ -81,8 +82,8 @@ export async function joinUrl(call: Pick<Call, "roomName" | "roomUrl" | "roomExp
 }
 
 /** How a person is named on the other side of a call. */
-export const callName = (u: Pick<User, "firstName" | "lastName" | "role">) =>
-  u.role === Role.DOCTOR ? `Dr. ${u.firstName} ${u.lastName}` : `${u.firstName} ${u.lastName}`;
+export const callName = (u: Pick<User, "firstName" | "lastName" | "role" | "clinicianTitle">) =>
+  personName(u);
 
 /** Doctors call their patients and patients call their doctors: anyone with a visit booked, confirmed or completed. */
 export async function canCall(me: Pick<User, "id" | "role">, other: Pick<User, "id" | "role" | "isActive">) {

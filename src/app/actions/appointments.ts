@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AppointmentStatus, type NotificationType, Role, VisitType } from "@prisma/client";
+import { AppointmentStatus, type NotificationType, Role, VisitType, type ClinicianTitle } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
 import { canSeePatient } from "@/lib/patient-access";
@@ -11,6 +11,7 @@ import { queueSms } from "@/lib/sms";
 import { sms } from "@/lib/sms/templates";
 import { formatDate, formatTime } from "@/components/appointments/shared";
 import { onAppointmentStatusChanged } from "@/lib/consultations";
+import { clinicianName } from "@/lib/clinician";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -37,7 +38,7 @@ export async function setAppointmentStatus(id: string, status: AppointmentStatus
     where: { id },
     include: {
       patient: { select: { firstName: true, lastName: true } },
-      doctor: { select: { firstName: true, lastName: true } },
+      doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } },
       hospital: { select: { name: true } },
     },
   });
@@ -66,7 +67,7 @@ export async function setAppointmentStatus(id: string, status: AppointmentStatus
   const n = STATUS_NOTIFICATION[status];
   if (n && status !== appt.status) {
     const patient = `${appt.patient.firstName} ${appt.patient.lastName}`;
-    const actor = user.role === Role.DOCTOR ? `Dr. ${user.firstName} ${user.lastName}` : "The front desk";
+    const actor = user.role === Role.DOCTOR ? clinicianName(user) : "The front desk";
     const notification = {
       type: n.type,
       title: `Appointment ${n.verb}`,
@@ -88,7 +89,7 @@ async function sendStatusSms(
   appt: { id: string; patientId: string; startsAt: Date; title: string; visitType: VisitType; patient: { firstName: string; lastName: string }; hospital: { name: string } | null },
   status: AppointmentStatus,
   doctorId: string | null,
-  doctor: { firstName: string; lastName: string } | null,
+  doctor: { firstName: string; lastName: string; clinicianTitle: ClinicianTitle | null } | null,
   byFrontDesk: boolean
 ) {
   const messages: Parameters<typeof queueSms>[0] = [];
@@ -184,7 +185,7 @@ export async function scheduleAppointment(formData: FormData): Promise<ActionRes
     await notifyRoles(FRONT_DESK_ROLES, {
       type: "APPOINTMENT_CONFIRMED",
       title: "Appointment scheduled",
-      body: `Dr. ${user.firstName} ${user.lastName} scheduled ${patientName} for ${when(startsAt)}.`,
+      body: `${clinicianName(user)} scheduled ${patientName} for ${when(startsAt)}.`,
       link: `${PORTAL_TOKEN}/appointments`,
     });
   }

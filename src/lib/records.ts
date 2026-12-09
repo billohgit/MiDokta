@@ -9,7 +9,7 @@ export const patientRecords = (patientId: string, take?: number) =>
     orderBy: { createdAt: "desc" },
     take,
     include: {
-      doctor: { select: { firstName: true, lastName: true, specialty: true } },
+      doctor: { select: { firstName: true, lastName: true, specialty: true, clinicianTitle: true } },
       prescriptions: true,
       appointment: { select: { title: true, startsAt: true } },
     },

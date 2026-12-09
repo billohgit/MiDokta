@@ -5,6 +5,7 @@ import Modal from "@/components/ui/Modal";
 import useServerAction from "@/components/ui/useServerAction";
 import type { DoctorRow, Hospital } from "./types";
 import { fullPhone } from "@/lib/sms/phone";
+import { CLINICIAN_TITLES, TITLE_LABEL, clinicianName } from "@/lib/clinician";
 
 type Props = { doctor: DoctorRow | null; hospitals: Hospital[]; onClose: () => void };
 
@@ -13,7 +14,7 @@ export default function DoctorFormModal({ doctor, hospitals, onClose }: Props) {
   const isNew = !doctor;
 
   return (
-    <Modal title={isNew ? "Add Doctor" : `Edit Dr. ${doctor.firstName} ${doctor.lastName}`} onClose={onClose} wide>
+    <Modal title={isNew ? "Add Doctor, Physician or CHO" : `Edit ${clinicianName(doctor)}`} onClose={onClose} wide>
       <form onSubmit={submitWith(saveDoctor, { onSuccess: onClose })} className="form-grid">
         <input type="hidden" name="id" value={doctor?.id ?? ""} />
 
@@ -43,6 +44,16 @@ export default function DoctorFormModal({ doctor, hospitals, onClose }: Props) {
         </label>
         <span className="full-hide" />
 
+        <label className="field">
+          <span>Title</span>
+          <select name="clinicianTitle" defaultValue={doctor?.clinicianTitle ?? "DOCTOR"}>
+            {CLINICIAN_TITLES.map((t) => (
+              <option key={t} value={t}>
+                {TITLE_LABEL[t]}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="field">
           <span>Specialty</span>
           <input name="specialty" defaultValue={doctor?.specialty ?? ""} placeholder="e.g. Cardiology" />

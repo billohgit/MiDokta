@@ -5,7 +5,8 @@ import { Gender, Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH, hashPassword } from "@/lib/password";
-import { PHONE_HINT, checkbox, phoneValue } from "@/lib/form";
+import { PHONE_HINT, checkbox, enumValue, phoneValue } from "@/lib/form";
+import { CLINICIAN_TITLES } from "@/lib/clinician";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -55,6 +56,7 @@ export async function saveDoctor(formData: FormData): Promise<ActionResult> {
     phone,
     smsOptIn: checkbox(formData, "smsOptIn"),
     gender,
+    clinicianTitle: enumValue(formData, "clinicianTitle", CLINICIAN_TITLES) ?? "DOCTOR",
     specialty: text(formData, "specialty"),
     licenseNumber: text(formData, "licenseNumber"),
     experienceYears,

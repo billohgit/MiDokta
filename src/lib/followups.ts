@@ -6,6 +6,7 @@ import { PORTAL_TOKEN, notifyUsers, notifyUsersOnce } from "@/lib/notifications"
 import { queueSms } from "@/lib/sms";
 import { SMS_BRAND } from "@/lib/sms/templates";
 import { formatDate, formatTime } from "@/components/appointments/shared";
+import { clinicianName, clinicianShort } from "@/lib/clinician";
 
 /**
  * Follow-up tracking for what happens after a consultation, so nothing is lost between visits:
@@ -85,8 +86,8 @@ export function referralDelay(
 export const isTestOpen = (t: Pick<DiagnosticTest, "status">) => t.status !== "COMMUNICATED" && t.status !== "CANCELLED";
 export const isReferralOpen = (r: Pick<Referral, "status">) => r.status !== "CLOSED" && r.status !== "CANCELLED";
 
-export const referralTarget = (r: Pick<Referral, "toFacility"> & { toDoctor: Pick<User, "firstName" | "lastName"> | null }) =>
-  r.toDoctor ? `Dr. ${r.toDoctor.firstName} ${r.toDoctor.lastName}` : (r.toFacility ?? "a specialist");
+export const referralTarget = (r: Pick<Referral, "toFacility"> & { toDoctor: Pick<User, "firstName" | "lastName" | "clinicianTitle"> | null }) =>
+  r.toDoctor ? clinicianName(r.toDoctor) : (r.toFacility ?? "a specialist");
 
 const at = (d: Date) => `${formatDate(d.toISOString())} at ${formatTime(d.toISOString())}`;
 
@@ -123,7 +124,7 @@ export async function orderTest(n: NewTest): Promise<DiagnosticTest> {
       dueAt: n.dueAt ?? defaultTestDue(n.kind, n.urgency),
     },
   });
-  await logEvent({ testId: test.id, actorId: n.doctor.id, kind: "STATUS", text: `Ordered by Dr. ${n.doctor.firstName} ${n.doctor.lastName} (${n.urgency.toLowerCase()})` });
+  await logEvent({ testId: test.id, actorId: n.doctor.id, kind: "STATUS", text: `Ordered by ${clinicianName(n.doctor)} (${n.urgency.toLowerCase()})` });
   if (n.urgency !== "ROUTINE") {
     await notifyRolesForUrgent(test, `${n.urgency === "EMERGENCY" ? "Emergency" : "Urgent"} test ordered: ${n.name}`);
   }
@@ -230,7 +231,7 @@ export async function createReferral(n: NewReferral) {
     ? [n.navigatorId]
     : (await prisma.user.findMany({ where: { role: { in: [Role.NURSE, Role.RECEPTIONIST] }, isActive: true }, select: { id: true } })).map((u) => u.id);
   await notifyUsers(navigators, { type: "GENERAL", title, body: n.reason, link }, n.doctor.id);
-  if (n.toDoctorId) await notifyUsers([n.toDoctorId], { type: "GENERAL", title: `Referral to you from Dr. ${n.doctor.lastName}`, body: n.reason, link: `/doctor/follow-ups/referrals/${referral.id}` });
+  if (n.toDoctorId) await notifyUsers([n.toDoctorId], { type: "GENERAL", title: `Referral to you from ${clinicianShort(n.doctor)}`, body: n.reason, link: `/doctor/follow-ups/referrals/${referral.id}` });
   return referral;
 }
 

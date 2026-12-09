@@ -1,11 +1,13 @@
+import type { ClinicianTitle } from "@prisma/client";
 import { formatDate } from "@/components/appointments/shared";
 import RateVisit from "./RateVisit";
+import { clinicianName } from "@/lib/clinician";
 
 type Visit = {
   id: string;
   title: string;
   startsAt: Date;
-  doctor: { firstName: string; lastName: string } | null;
+  doctor: { firstName: string; lastName: string; clinicianTitle: ClinicianTitle | null } | null;
   rating: { stars: number; comment: string | null } | null;
 };
 
@@ -16,7 +18,7 @@ export default function VisitRatingList({ visits }: { visits: Visit[] }) {
       {visits.map((v) => (
         <li key={v.id} className="card visit-rating">
           <div className="visit-rating-head">
-            <strong>{v.doctor ? `Dr. ${v.doctor.firstName} ${v.doctor.lastName}` : "Your doctor"}</strong>
+            <strong>{v.doctor ? clinicianName(v.doctor) : "Your doctor"}</strong>
             <small>
               {formatDate(v.startsAt.toISOString())} · {v.title}
             </small>

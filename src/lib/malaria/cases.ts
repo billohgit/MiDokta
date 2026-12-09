@@ -9,6 +9,7 @@ import { type LatLng, directionsUrl, distanceKm, formatDistance } from "@/lib/ge
 import { areaAt, nearbyMapPharmacies, nearestHospitals } from "@/lib/omega/hospitals";
 import { FOR_WHOM_LABEL } from "@/components/malaria/shared";
 import { type ForWhom, type Outcome, PREVENTION_TIPS, SL_DISTRICTS, scoreScreening, tipOfTheWeek } from "./screening";
+import { clinicianShort } from "@/lib/clinician";
 
 /**
  * The malaria care pathway:
@@ -360,11 +361,11 @@ export async function approvePlan(c: Pick<MalariaCase, "id" | "patientId" | "pla
     status: "TREATMENT",
   });
   if (!ok) return false;
-  await logEvent(c.id, "STATUS", `Treatment plan approved by Dr. ${doctor.lastName}. Treatment starts today, for ${c.planDays} days.`, doctor.id);
+  await logEvent(c.id, "STATUS", `Treatment plan approved by ${clinicianShort(doctor)}. Treatment starts today, for ${c.planDays} days.`, doctor.id);
   await tellPatient(
     c.patientId,
     "Your malaria treatment plan",
-    `Your malaria treatment, approved by Dr. ${doctor.lastName}: ${c.planText}${c.pharmacyName ? ` You can get it at ${c.pharmacyName}${c.pharmacyAddress ? `, ${c.pharmacyAddress}` : ""}.` : ""} Take every dose for all ${c.planDays} days, even if you feel better.`,
+    `Your malaria treatment, approved by ${clinicianShort(doctor)}: ${c.planText}${c.pharmacyName ? ` You can get it at ${c.pharmacyName}${c.pharmacyAddress ? `, ${c.pharmacyAddress}` : ""}.` : ""} Take every dose for all ${c.planDays} days, even if you feel better.`,
   );
   return true;
 }

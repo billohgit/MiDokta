@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/money";
 import { formatDate, formatTime } from "@/components/appointments/shared";
 import Logo from "@/components/Logo";
 import InviteSignupForm from "./InviteSignupForm";
+import { clinicianName, clinicianShort, titleShort } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -38,11 +39,11 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           </>
         ) : (
           <>
-            <h1>Your appointment with Dr. {invite.doctor.lastName}</h1>
+            <h1>Your appointment with {clinicianShort(invite.doctor)}</h1>
             <section className="invite-visit">
               <p>
-                <i className="fa-solid fa-user-doctor" /> Dr. {invite.doctor.firstName} {invite.doctor.lastName}
-                {invite.doctor.specialty && <span className="section-sub"> · {invite.doctor.specialty}</span>}
+                <i className="fa-solid fa-user-doctor" /> {clinicianName(invite.doctor)}
+                <span className="section-sub"> · {[titleShort(invite.doctor), invite.doctor.specialty].filter(Boolean).join(" · ")}</span>
               </p>
               <p>
                 <i className="fa-solid fa-calendar-day" /> {formatDate(invite.startsAt.toISOString())} at {formatTime(invite.startsAt.toISOString())}

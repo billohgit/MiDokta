@@ -10,7 +10,7 @@ export function initialsOf(user: { firstName: string; lastName: string }) {
 
 export const topbarUser = (user: User) => ({ initials: initialsOf(user), avatarUrl: user.avatarUrl });
 
-export const personSelect = { id: true, firstName: true, lastName: true, avatarUrl: true } as const;
+export const personSelect = { id: true, firstName: true, lastName: true, avatarUrl: true, clinicianTitle: true } as const;
 
 export function toProfile(user: User): Profile {
   return {

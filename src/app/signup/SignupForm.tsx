@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, startTransition, useActionState, useState } from "react";
 import { type SignupState, signup } from "@/app/actions/auth";
-import { SIGNUP_ROLES } from "@/lib/roles";
+import { SIGNUP_CHOICES } from "@/lib/roles";
 import ImageCapture from "@/components/ui/ImageCapture";
 import { useDictionary } from "@/components/i18n/LocaleProvider";
 import { CONDITIONS } from "@/lib/conditions";
@@ -89,7 +89,7 @@ export default function SignupForm(_props: { defaultCountry: string }) {
             <option value="" disabled>
               {d.signup.chooseRole}
             </option>
-            {SIGNUP_ROLES.map((r) => (
+            {SIGNUP_CHOICES.map((r) => (
               <option key={r} value={r}>
                 {d.signup.roles[r]}
               </option>

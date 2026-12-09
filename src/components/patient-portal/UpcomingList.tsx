@@ -2,6 +2,7 @@ import { STATUS_LABEL, VISIT_LABEL, formatDate, formatTime } from "@/components/
 import CallButton from "@/components/calls/CallButton";
 import type { UpcomingAppointment } from "@/lib/patient-portal";
 import CancelAppointmentButton from "./CancelAppointmentButton";
+import { clinicianName } from "@/lib/clinician";
 
 /** A patient's upcoming visits, with Call (confirmed video visits) and Cancel. Server component. */
 export default function UpcomingList({ appointments, canCall }: { appointments: UpcomingAppointment[]; canCall: boolean }) {
@@ -11,7 +12,7 @@ export default function UpcomingList({ appointments, canCall }: { appointments: 
     <ul className="my-appts">
       {appointments.map((a) => {
         const iso = a.startsAt.toISOString();
-        const doctorName = a.doctor ? `Dr. ${a.doctor.firstName} ${a.doctor.lastName}` : null;
+        const doctorName = a.doctor ? clinicianName(a.doctor) : null;
         return (
           <li key={a.id} className="card my-appt">
             <div className="my-appt-date">

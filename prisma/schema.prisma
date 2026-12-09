@@ -72,6 +72,14 @@ enum CheckoutChannel {
 }
 
 /// A mobile money or wallet account money can be sent to.
+/// The professional title of a clinician who uses the doctor portal.
+enum ClinicianTitle {
+  DOCTOR
+  PHYSICIAN
+  /// Community Health Officer
+  CHO
+}
+
 enum MobileWallet {
   ORANGE_MONEY
   AFRIMONEY
@@ -204,6 +212,8 @@ model User {
   country               String?
   zipCode               String?
   // Doctor details
+  /// What kind of clinician a DOCTOR account is; null means a doctor. CHOs and physicians work like doctors.
+  clinicianTitle        ClinicianTitle?
   specialty             String?
   licenseNumber         String?
   experienceYears       Int?

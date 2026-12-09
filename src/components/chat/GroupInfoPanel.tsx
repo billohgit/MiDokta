@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { addGroupMembers, leaveGroup } from "@/app/actions/chat";
 import Avatar from "@/components/appointments/Avatar";
-import { type ChatUser, type ConversationSummary, ROLE_LABEL, displayName } from "./types";
+import { type ChatUser, type ConversationSummary, roleLabel, displayName } from "./types";
 
 type Props = {
   conversation: ConversationSummary;
@@ -67,7 +67,7 @@ export default function GroupInfoPanel({ conversation, me, contacts, onClose, on
               <span>
                 {p.id === me.id ? "You" : displayName(p)}
                 <small>
-                  {ROLE_LABEL[p.role]}
+                  {roleLabel(p)}
                   {!p.canSignIn && (p.smsReachable ? " · by SMS" : " · no phone for SMS")}
                 </small>
               </span>

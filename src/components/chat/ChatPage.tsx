@@ -18,6 +18,7 @@ export default async function ChatPage({ user, conversationId }: { user: User; c
         lastName: user.lastName,
         avatarUrl: user.avatarUrl,
         role: user.role,
+        clinicianTitle: user.clinicianTitle,
         canSignIn: PORTAL_ROLES.includes(user.role),
         smsReachable: false,
       }}

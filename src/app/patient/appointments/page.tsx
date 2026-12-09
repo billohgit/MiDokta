@@ -9,6 +9,7 @@ import AppointmentTable from "@/components/appointments/AppointmentTable";
 import UpcomingList from "@/components/patient-portal/UpcomingList";
 import RequestAppointmentButton from "@/components/patient-portal/RequestAppointmentButton";
 import VisitRatingList from "@/components/ratings/VisitRatingList";
+import { clinicianName, titleShort } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function PatientAppointmentsPage({ searchParams }: { search
       where: { patientId: patient.id },
       orderBy: { startsAt: "desc" },
       take: 60,
-      include: { doctor: { select: { firstName: true, lastName: true } } },
+      include: { doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } } },
     }),
     prisma.user.findMany({ where: { role: Role.DOCTOR, isActive: true }, orderBy: { firstName: "asc" } }),
     ratableVisits(patient.id, 10),
@@ -40,7 +41,8 @@ export default async function PatientAppointmentsPage({ searchParams }: { search
         <RequestAppointmentButton
           doctors={doctors.map((d) => ({
             id: d.id,
-            name: `Dr. ${d.firstName} ${d.lastName}`,
+            name: clinicianName(d),
+            title: titleShort(d),
             specialty: d.specialty,
             fee: d.consultationFee?.isPositive() ? formatMoney(d.consultationFee.toString()) : null,
           }))}

@@ -2,6 +2,7 @@ import type { User } from "@prisma/client";
 import Avatar from "@/components/appointments/Avatar";
 import CallButton from "@/components/calls/CallButton";
 import MessageButton from "./MessageButton";
+import { clinicianName, titleShort } from "@/lib/clinician";
 
 /** The patient's doctors with Message and Call. Server component. */
 export default function DoctorList({ doctors, canCall }: { doctors: User[]; canCall: boolean }) {
@@ -11,13 +12,13 @@ export default function DoctorList({ doctors, canCall }: { doctors: User[]; canC
   return (
     <ul className="call-contacts">
       {doctors.map((d) => {
-        const name = `Dr. ${d.firstName} ${d.lastName}`;
+        const name = clinicianName(d);
         return (
           <li key={d.id}>
             <Avatar person={d} size={42} />
             <span className="call-contact-name">
               <strong>{name}</strong>
-              {d.specialty && <small>{d.specialty}</small>}
+              <small>{[titleShort(d), d.specialty].filter(Boolean).join(" · ")}</small>
             </span>
             <span className="row-actions">
               <MessageButton userId={d.id} basePath="/patient" />

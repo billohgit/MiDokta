@@ -1,4 +1,5 @@
 import { formatInvoiceNumber, formatMoney } from "@/lib/money";
+import { type Clinician, honorific } from "@/lib/clinician";
 
 /** Brand shown at the start of every SMS. */
 export const SMS_BRAND = process.env.SMS_BRAND_NAME ?? "Mi Dokta";
@@ -19,12 +20,14 @@ export const smsTime = (d: Date) => timeFmt.format(d); // "10:00"
 const when = (d: Date) => `${smsDate(d)} at ${smsTime(d)}`;
 
 type Person = { firstName: string; lastName?: string };
+/** A clinician: their title decides "Dr." or "CHO", so it must be loaded. */
+type Doc = Person & Pick<Clinician, "clinicianTitle">;
 type Appt = { startsAt: Date; title: string; visitType: "IN_PERSON" | "VIDEO_CALL" };
 
 const where = (a: Appt, hospital?: string | null) =>
   a.visitType === "VIDEO_CALL" ? " (video call)" : hospital ? ` at ${hospital}` : "";
 
-const drName = (d?: Person | null) => (d ? `Dr. ${d.lastName ?? d.firstName}` : "a doctor");
+const drName = (d?: Doc | null) => (d ? `${honorific(d)} ${d.lastName ?? d.firstName}` : "a doctor");
 
 /** Video visits happen in the app: the doctor rings the patient there. */
 const videoHint = (a: Appt) => (a.visitType === "VIDEO_CALL" ? ` Sign in to ${SMS_BRAND} at that time and your doctor will call you.` : "");
@@ -47,7 +50,7 @@ const templates = {
   appointmentRequested: (p: Person, a: Appt) =>
     `${SMS_BRAND}: Hi ${p.firstName}, we received your appointment request for ${when(a.startsAt)}. We'll text you once it's confirmed.`,
 
-  appointmentConfirmed: (p: Person, a: Appt, doctor?: Person | null, hospital?: string | null) =>
+  appointmentConfirmed: (p: Person, a: Appt, doctor?: Doc | null, hospital?: string | null) =>
     `${SMS_BRAND}: Hi ${p.firstName}, your appointment with ${drName(doctor)} is confirmed for ${when(a.startsAt)}${where(a, hospital)}.${videoHint(a)}`,
 
   appointmentRejected: (p: Person, a: Appt) =>
@@ -56,7 +59,7 @@ const templates = {
   appointmentCancelled: (p: Person, a: Appt) =>
     `${SMS_BRAND}: Hi ${p.firstName}, your appointment on ${when(a.startsAt)} has been cancelled. Please contact us to rebook.`,
 
-  patientReminder: (p: Person, a: Appt, doctor?: Person | null, hospital?: string | null) =>
+  patientReminder: (p: Person, a: Appt, doctor?: Doc | null, hospital?: string | null) =>
     `${SMS_BRAND}: Reminder, ${p.firstName}: you have an appointment with ${drName(doctor)} on ${when(a.startsAt)}${where(a, hospital)}.${videoHint(a)}`,
 
   missedCall: (p: Person, from: string) =>
@@ -68,7 +71,7 @@ const templates = {
   passwordResetCode: (code: string) =>
     `${SMS_BRAND}: ${code} is your code to reset your password. It expires in 10 minutes. If you didn't ask for this, ignore this text.`,
 
-  followUpReminder: (p: Person, date: Date, doctor?: Person | null) =>
+  followUpReminder: (p: Person, date: Date, doctor?: Doc | null) =>
     `${SMS_BRAND}: Hi ${p.firstName}, your follow-up with ${drName(doctor)} is due on ${smsDate(date)}. Please contact us to book a visit.`,
 
   invoiceCreated: (p: Person, number: number, total: string, dueDate?: Date | null, payLink?: string | null) =>
@@ -87,8 +90,8 @@ const templates = {
   doctorCancelled: (patient: Person, a: Appt) =>
     `${SMS_BRAND}: Cancelled: ${patient.firstName} ${patient.lastName ?? ""}'s appointment on ${when(a.startsAt)}.`,
 
-  doctorDailySchedule: (doctor: Person, count: number, first: Date) =>
-    `${SMS_BRAND}: Good morning Dr. ${doctor.lastName ?? doctor.firstName}. You have ${count} appointment${count === 1 ? "" : "s"} today, starting at ${smsTime(first)}.`,
+  doctorDailySchedule: (doctor: Doc, count: number, first: Date) =>
+    `${SMS_BRAND}: Good morning ${honorific(doctor)} ${doctor.lastName ?? doctor.firstName}. You have ${count} appointment${count === 1 ? "" : "s"} today, starting at ${smsTime(first)}.`,
 };
 
 type Templates = typeof templates;

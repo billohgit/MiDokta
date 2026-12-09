@@ -9,6 +9,7 @@ import Logo from "@/components/Logo";
 import InvoiceActions from "./InvoiceActions";
 import { INVOICE_STATUS_CLASS, INVOICE_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "./shared";
 import { formatDate, formatTime } from "@/components/appointments/shared";
+import { clinicianName } from "@/lib/clinician";
 
 type Props = {
   id: string;
@@ -26,7 +27,7 @@ export default async function InvoiceDetailPage({ id, basePath, canVoid = false 
     include: {
       patient: true,
       hospital: true,
-      appointment: { include: { doctor: { select: { firstName: true, lastName: true } } } },
+      appointment: { include: { doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } } } },
       items: true,
       payments: { orderBy: { paidAt: "asc" }, include: { receivedBy: { select: { firstName: true, lastName: true } } } },
     },
@@ -111,7 +112,7 @@ export default async function InvoiceDetailPage({ id, basePath, canVoid = false 
               <p className="invoice-muted">
                 {formatDate(invoice.appointment.startsAt.toISOString())} at {formatTime(invoice.appointment.startsAt.toISOString())}
                 {invoice.appointment.doctor &&
-                  ` · Dr. ${invoice.appointment.doctor.firstName} ${invoice.appointment.doctor.lastName}`}
+                  ` · ${clinicianName(invoice.appointment.doctor)}`}
               </p>
             </div>
           )}

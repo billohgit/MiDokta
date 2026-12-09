@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { courseEnd, doseSlots, type DoseSlot } from "@/lib/medication-schedule";
+import { clinicianName } from "@/lib/clinician";
 
 /** One medicine the patient is currently taking, and when in the day to take it. */
 export type MedicationPlan = {
@@ -28,7 +29,7 @@ export async function activeMedications(patientId: string, now = new Date()): Pr
       record: { patientId, createdAt: { gte: new Date(now.getTime() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000) } },
     },
     orderBy: { record: { createdAt: "desc" } },
-    include: { record: { select: { createdAt: true, doctor: { select: { firstName: true, lastName: true } } } } },
+    include: { record: { select: { createdAt: true, doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } } } } },
   });
 
   return prescriptions.flatMap((p) => {
@@ -45,7 +46,7 @@ export async function activeMedications(patientId: string, now = new Date()): Pr
         slots: doseSlots(p.frequency),
         startedOn: start.toISOString(),
         endsOn: end?.toISOString() ?? null,
-        prescribedBy: `Dr. ${p.record.doctor.firstName} ${p.record.doctor.lastName}`,
+        prescribedBy: clinicianName(p.record.doctor),
       },
     ];
   });

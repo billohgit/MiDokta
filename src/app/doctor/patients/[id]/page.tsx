@@ -12,6 +12,7 @@ import CallButton from "@/components/calls/CallButton";
 import { videoConfigured } from "@/lib/calls";
 import PatientFollowUps from "@/components/followups/PatientFollowUps";
 import NewFollowUpButtons from "@/components/followups/NewFollowUpButtons";
+import { clinicianName, titleShort } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
     prisma.appointment.findMany({
       where: { patientId: id, doctorId: doctor.id },
       orderBy: { startsAt: "desc" },
-      include: { doctor: { select: { firstName: true, lastName: true } } },
+      include: { doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } } },
     }),
     prisma.user.findMany({ where: { role: Role.DOCTOR, isActive: true, id: { not: doctor.id } }, orderBy: { firstName: "asc" } }),
     prisma.user.findMany({ where: { role: { in: [Role.NURSE, Role.RECEPTIONIST] }, isActive: true }, orderBy: { firstName: "asc" } }),
@@ -59,7 +60,7 @@ export default async function DoctorPatientDetailPage({ params }: { params: Prom
         actions={
           <NewFollowUpButtons
             patientId={patient.id}
-            doctors={doctors.map((d) => ({ id: d.id, name: `Dr. ${d.firstName} ${d.lastName}`, detail: d.specialty }))}
+            doctors={doctors.map((d) => ({ id: d.id, name: clinicianName(d), detail: [titleShort(d), d.specialty].filter(Boolean).join(" · ") }))}
             navigators={navigators.map((n) => ({ id: n.id, name: `${n.firstName} ${n.lastName}`, detail: n.role.toLowerCase() }))}
           />
         }

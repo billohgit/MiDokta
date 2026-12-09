@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/money";
 import { matchCondition } from "@/lib/conditions";
 import { medicineKey } from "@/lib/insights";
+import { clinicianName } from "@/lib/clinician";
 
 /**
  * Suggestions for a patient's own "main illness": doctors and medicines, from two sources.
@@ -79,7 +80,7 @@ export async function recommendationsFor(illness: string): Promise<Recommendatio
   const doctorSuggestions = doctors
     .map((d) => ({
       id: d.id,
-      name: `Dr. ${d.firstName} ${d.lastName}`,
+      name: clinicianName(d),
       specialty: d.specialty,
       fee: d.consultationFee?.isPositive() ? formatMoney(d.consultationFee.toString()) : null,
       treated: treated.get(d.id) ?? 0,

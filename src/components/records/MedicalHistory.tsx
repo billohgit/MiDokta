@@ -1,5 +1,6 @@
 import type { RecordWithDetails } from "@/lib/records";
 import { formatDate } from "@/components/appointments/shared";
+import { clinicianName } from "@/lib/clinician";
 
 type Props = { records: RecordWithDetails[]; emptyText?: string };
 
@@ -27,7 +28,7 @@ export default function MedicalHistory({ records, emptyText = "No medical record
                 <span className="record-date">{formatDate((r.appointment?.startsAt ?? r.createdAt).toISOString())}</span>
                 <h4 className="record-diagnosis">{r.diagnosis}</h4>
                 <p className="record-doctor">
-                  Dr. {r.doctor.firstName} {r.doctor.lastName}
+                  {clinicianName(r.doctor)}
                   {r.doctor.specialty && ` · ${r.doctor.specialty}`}
                   {r.appointment && ` · ${r.appointment.title}`}
                 </p>

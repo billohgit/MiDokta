@@ -5,6 +5,7 @@ import { medicationLabel, suggestMedicationId } from "@/lib/stock";
 import PrescriptionsView from "@/components/prescriptions/PrescriptionsView";
 import type { MedicationOption } from "@/components/inventory/types";
 import type { PrescriptionRow } from "@/components/prescriptions/types";
+import { clinicianName } from "@/lib/clinician";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function PrescriptionsPage() {
           select: {
             createdAt: true,
             patient: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, allergies: true } },
-            doctor: { select: { firstName: true, lastName: true } },
+            doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } },
           },
         },
         dispensedBy: { select: { firstName: true, lastName: true } },
@@ -57,7 +58,7 @@ export default async function PrescriptionsPage() {
         : null,
     suggestedMedicationId: suggestMedicationId(p.medication, catalogue),
     patient: p.record.patient,
-    doctor: `Dr. ${p.record.doctor.firstName} ${p.record.doctor.lastName}`,
+    doctor: clinicianName(p.record.doctor),
   }));
 
   const medications: MedicationOption[] = catalogue.map(({ id, name, strength, unit, quantity }) => ({

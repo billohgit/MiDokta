@@ -1,6 +1,6 @@
-import type { AppointmentStatus, VisitType } from "@prisma/client";
+import type { AppointmentStatus, VisitType, ClinicianTitle } from "@prisma/client";
 
-export type Person = { id: string; firstName: string; lastName: string; avatarUrl: string | null };
+export type Person = { id: string; firstName: string; lastName: string; avatarUrl: string | null; clinicianTitle?: ClinicianTitle | null };
 
 export type AppointmentRow = {
   id: string;

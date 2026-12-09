@@ -1,8 +1,9 @@
 import Link from "next/link";
-import type { Appointment } from "@prisma/client";
+import type { Appointment, ClinicianTitle } from "@prisma/client";
 import { STATUS_LABEL, VISIT_LABEL, formatDate, formatTime } from "./shared";
+import { clinicianName } from "@/lib/clinician";
 
-type Row = Appointment & { doctor: { firstName: string; lastName: string } | null };
+type Row = Appointment & { doctor: { firstName: string; lastName: string; clinicianTitle: ClinicianTitle | null } | null };
 
 type Props = { appointments: Row[]; linkBase?: string };
 
@@ -29,7 +30,7 @@ export default function AppointmentTable({ appointments, linkBase }: Props) {
               <td>{formatDate(a.startsAt.toISOString())}</td>
               <td>{formatTime(a.startsAt.toISOString())}</td>
               <td>{linkBase ? <Link href={`${linkBase}/${a.id}`} className="table-link">{a.title}</Link> : a.title}</td>
-              <td>{a.doctor ? `Dr. ${a.doctor.firstName} ${a.doctor.lastName}` : "Unassigned"}</td>
+              <td>{a.doctor ? clinicianName(a.doctor) : "Unassigned"}</td>
               <td>{VISIT_LABEL[a.visitType]}</td>
               <td>
                 <span className={`status-pill status-${a.status.toLowerCase()}`}>{STATUS_LABEL[a.status]}</span>

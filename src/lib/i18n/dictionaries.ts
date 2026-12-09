@@ -1,6 +1,6 @@
 /** UI text in each supported language. `en` is the source; `fr` must have exactly the same keys. */
 
-import type { SIGNUP_ROLES } from "@/lib/roles";
+import type { SignupChoice } from "@/lib/roles";
 
 export const LOCALES = ["en", "fr"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -91,7 +91,15 @@ const en = {
     phoneNote: "You'll sign in with it. With a phone number you also get codes and reminders by text.",
     iAmA: "I am a",
     chooseRole: "Choose your role",
-    roles: { PATIENT: "Patient", DOCTOR: "Doctor", NURSE: "Nurse", RECEPTIONIST: "Receptionist", PHARMACIST: "Pharmacist" } as Record<(typeof SIGNUP_ROLES)[number], string>,
+    roles: {
+      PATIENT: "Patient",
+      DOCTOR: "Doctor",
+      PHYSICIAN: "Physician",
+      CHO: "Community Health Officer (CHO)",
+      NURSE: "Nurse",
+      RECEPTIONIST: "Receptionist",
+      PHARMACIST: "Pharmacist",
+    } as Record<SignupChoice, string>,
     photo: "Your photo",
     photoOptional: "Your photo (optional)",
     photoHint: "A clear photo of your face",
@@ -198,7 +206,15 @@ const fr: Dictionary = {
     phoneNote: "Vous vous connecterez avec. Avec un numéro de téléphone, vous recevez aussi les codes et rappels par SMS.",
     iAmA: "Je suis",
     chooseRole: "Choisissez votre rôle",
-    roles: { PATIENT: "Patient", DOCTOR: "Médecin", NURSE: "Infirmier/Infirmière", RECEPTIONIST: "Réceptionniste", PHARMACIST: "Pharmacien" },
+    roles: {
+      PATIENT: "Patient",
+      DOCTOR: "Médecin",
+      PHYSICIAN: "Médecin praticien",
+      CHO: "Agent de santé communautaire (CHO)",
+      NURSE: "Infirmier/Infirmière",
+      RECEPTIONIST: "Réceptionniste",
+      PHARMACIST: "Pharmacien",
+    },
     photo: "Votre photo",
     photoOptional: "Votre photo (facultatif)",
     photoHint: "Une photo nette de votre visage",

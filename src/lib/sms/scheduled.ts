@@ -54,7 +54,7 @@ export async function runScheduledSms(now = new Date()) {
     where: { status: "CONFIRMED", startsAt: { gt: now, lte: new Date(now.getTime() + REMINDER_WINDOW_MS) } },
     include: {
       patient: { select: { firstName: true } },
-      doctor: { select: { firstName: true, lastName: true } },
+      doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } },
       hospital: { select: { name: true } },
     },
   });
@@ -75,7 +75,7 @@ export async function runScheduledSms(now = new Date()) {
   const followUpDate = new Date(`${tomorrow.key}T00:00:00Z`);
   const followUps = await prisma.medicalRecord.findMany({
     where: { followUpDate },
-    include: { patient: { select: { firstName: true } }, doctor: { select: { firstName: true, lastName: true } } },
+    include: { patient: { select: { firstName: true } }, doctor: { select: { firstName: true, lastName: true, clinicianTitle: true } } },
   });
   add(
     "followUpReminders",
@@ -99,7 +99,7 @@ export async function runScheduledSms(now = new Date()) {
         doctor: { role: Role.DOCTOR, isActive: true },
       },
       orderBy: { startsAt: "asc" },
-      include: { doctor: { select: { id: true, firstName: true, lastName: true } } },
+      include: { doctor: { select: { id: true, firstName: true, lastName: true, clinicianTitle: true } } },
     });
     const byDoctor = new Map<string, typeof todays>();
     for (const a of todays) byDoctor.set(a.doctorId!, [...(byDoctor.get(a.doctorId!) ?? []), a]);

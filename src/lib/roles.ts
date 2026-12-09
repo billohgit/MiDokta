@@ -6,7 +6,7 @@
  * browser bundle.
  */
 
-import type { Role } from "@prisma/client";
+import type { ClinicianTitle, Role } from "@prisma/client";
 
 /** Nurses, pharmacists and receptionists share one portal; the pages they see differ by role. */
 export const STAFF_PORTAL_ROLES: Role[] = ["NURSE", "PHARMACIST", "RECEPTIONIST"];
@@ -19,6 +19,19 @@ export const CALL_ROLES: Role[] = ["DOCTOR", "PATIENT"];
 
 /** Roles people may pick when creating their own account. Admins are only made by other admins. */
 export const SIGNUP_ROLES = ["PATIENT", "DOCTOR", "NURSE", "PHARMACIST", "RECEPTIONIST"] as const satisfies readonly Role[];
+
+/**
+ * What people pick from at sign-up. Physicians and Community Health Officers (CHOs) work like
+ * doctors, so they get the DOCTOR role with their own title (src/lib/clinician.ts).
+ */
+export const SIGNUP_CHOICES = ["PATIENT", "DOCTOR", "PHYSICIAN", "CHO", "NURSE", "PHARMACIST", "RECEPTIONIST"] as const;
+export type SignupChoice = (typeof SIGNUP_CHOICES)[number];
+
+/** The role and clinician title a sign-up choice stands for. */
+export function signupRole(choice: SignupChoice): { role: (typeof SIGNUP_ROLES)[number]; clinicianTitle: ClinicianTitle | null } {
+  if (choice === "PHYSICIAN" || choice === "CHO") return { role: "DOCTOR", clinicianTitle: choice };
+  return { role: choice, clinicianTitle: choice === "DOCTOR" ? "DOCTOR" : null };
+}
 
 /** Runs the front desk: scheduling, registering patients, invoicing and taking payments. */
 export const FRONT_DESK_ROLES: Role[] = ["ADMIN", "RECEPTIONIST"];

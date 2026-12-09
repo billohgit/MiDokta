@@ -7,6 +7,7 @@ import { formatDate, formatTime } from "@/components/appointments/shared";
 import Timeline from "./Timeline";
 import TestActions from "./TestActions";
 import { KIND_LABEL, TEST_STATUS_CLASS, TEST_STATUS_LABEL, URGENCY_CLASS, URGENCY_LABEL } from "./shared";
+import { clinicianName } from "@/lib/clinician";
 
 const at = (d: Date) => `${formatDate(d.toISOString())}, ${formatTime(d.toISOString())}`;
 
@@ -16,9 +17,9 @@ export default async function TestDetail({ id, user, basePath }: { id: string; u
     where: { id },
     include: {
       patient: { select: { id: true, firstName: true, lastName: true, phone: true } },
-      orderedBy: { select: { firstName: true, lastName: true } },
+      orderedBy: { select: { firstName: true, lastName: true, clinicianTitle: true } },
       resultBy: { select: { firstName: true, lastName: true } },
-      events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { firstName: true, lastName: true, role: true } } } },
+      events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { firstName: true, lastName: true, role: true, clinicianTitle: true } } } },
     },
   });
   // Doctors follow the tests they ordered.
@@ -41,7 +42,7 @@ export default async function TestDetail({ id, user, basePath }: { id: string; u
               <Link href={`${basePath}/patients/${t.patient.id}`} className="table-link">
                 {t.patient.firstName} {t.patient.lastName}
               </Link>
-              {t.patient.phone && ` · ${t.patient.phone}`} · ordered by Dr. {t.orderedBy.firstName} {t.orderedBy.lastName} on {at(t.createdAt)}
+              {t.patient.phone && ` · ${t.patient.phone}`} · ordered by {clinicianName(t.orderedBy)} on {at(t.createdAt)}
             </p>
           </div>
           <span className={`status-pill ${TEST_STATUS_CLASS[t.status]}`}>{TEST_STATUS_LABEL[t.status]}</span>
