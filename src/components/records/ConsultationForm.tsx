@@ -18,14 +18,18 @@ export type RecordFormData = {
   weight: string | null;
   height: string | null;
   followUpDate: string | null;
+  /** The pharmacy the prescriptions were sent to. */
+  pharmacyId: string | null;
   prescriptions: Rx[];
 };
 
+export type PharmacyChoice = { id: string; name: string; city: string | null };
+
 const EMPTY_RX: Rx = { medication: "", dosage: "", frequency: "", duration: "", instructions: "" };
 
-type Props = { appointmentId: string; record: RecordFormData | null; completed: boolean };
+type Props = { appointmentId: string; record: RecordFormData | null; completed: boolean; pharmacies: PharmacyChoice[] };
 
-export default function ConsultationForm({ appointmentId, record, completed }: Props) {
+export default function ConsultationForm({ appointmentId, record, completed, pharmacies }: Props) {
   // Each row gets a stable key so inputs keep their values when rows are removed.
   const nextKey = useRef(0);
   const withKey = (rx: Rx) => ({ ...rx, key: nextKey.current++ });
@@ -122,6 +126,21 @@ export default function ConsultationForm({ appointmentId, record, completed }: P
         <button type="button" className="link-btn" onClick={() => setRows((r) => [...r, withKey(EMPTY_RX)])}>
           <i className="fa-solid fa-plus" /> Add medication
         </button>
+      </div>
+
+      <div className="form-grid">
+        <label className="field full">
+          <span>Send prescriptions to</span>
+          <select name="pharmacyId" defaultValue={record?.pharmacyId ?? ""}>
+            <option value="">No pharmacy (patient buys elsewhere)</option>
+            {pharmacies.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.city ? `${p.name} · ${p.city}` : p.name}
+              </option>
+            ))}
+          </select>
+          <small className="section-sub">Only this pharmacy sees the prescriptions and the patient&apos;s name.</small>
+        </label>
       </div>
 
       <div className="form-grid follow-up">

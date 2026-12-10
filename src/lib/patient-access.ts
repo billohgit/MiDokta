@@ -14,8 +14,9 @@ import { prisma } from "@/lib/prisma";
  * - A doctor sees the patients they have consulted (a completed visit) and those who have booked
  *   with them (a visit waiting for an answer or confirmed). A visit that was declined or cancelled
  *   before it happened does not count.
- * - A pharmacist sees the patients who have bought medicine from them: a paid order from their
- *   pharmacy, or a clinic prescription they dispensed.
+ * - A pharmacist sees the patients who have bought medicine from them (a paid order from their
+ *   pharmacy, or a clinic prescription they dispensed) and those a doctor sent prescriptions to
+ *   their pharmacy for.
  */
 export const DOCTOR_VISIBLE_STATUSES: AppointmentStatus[] = [
   "PENDING",
@@ -45,6 +46,11 @@ export const pharmacistPatientsWhere = (
     {
       patientRecords: {
         some: { prescriptions: { some: { dispensedById: pharmacistId } } },
+      },
+    },
+    {
+      patientRecords: {
+        some: { pharmacy: { ownerId: pharmacistId }, prescriptions: { some: {} } },
       },
     },
   ],

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
 import { type ActionResult, DENIED, fail, intValue, text } from "@/lib/form";
 import { StockError, alertIfLow, applyStockChange } from "@/lib/stock";
+import { medicationScope, prescriptionScope } from "@/lib/my-pharmacy";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -25,9 +26,13 @@ export async function dispensePrescription(formData: FormData): Promise<ActionRe
   const quantity = intValue(formData, "quantity", 1, 100_000);
   if (medicationId && !quantity) return fail("Enter how many units are being handed over.");
 
-  const prescription = await prisma.prescription.findUnique({ where: { id } });
+  // A pharmacist only dispenses what a doctor sent to their pharmacy, from their own shelf.
+  const prescription = await prisma.prescription.findFirst({ where: { AND: [await prescriptionScope(user), { id }] } });
   if (!prescription) return fail("Prescription not found.");
   if (prescription.dispensedAt) return fail("That prescription has already been dispensed.");
+  if (medicationId && !(await prisma.medication.count({ where: { AND: [await medicationScope(user), { id: medicationId }] } }))) {
+    return fail("That medication isn't in your stock.");
+  }
 
   try {
     const medication = await prisma.$transaction(async (tx) => {
@@ -71,7 +76,7 @@ export async function undoDispense(id: string): Promise<ActionResult> {
   const user = await authorize(Role.PHARMACIST, Role.ADMIN);
   if (!user) return DENIED;
 
-  const prescription = await prisma.prescription.findUnique({ where: { id } });
+  const prescription = await prisma.prescription.findFirst({ where: { AND: [await prescriptionScope(user), { id }] } });
   if (!prescription) return fail("Prescription not found.");
   if (!prescription.dispensedAt) return fail("That prescription has not been dispensed.");
 

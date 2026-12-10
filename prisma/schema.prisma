@@ -250,49 +250,49 @@ model User {
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
-  doctorAppointments  Appointment[]             @relation("DoctorAppointments")
-  patientAppointments Appointment[]             @relation("PatientAppointments")
-  doctorRecords       MedicalRecord[]           @relation("DoctorRecords")
-  patientRecords      MedicalRecord[]           @relation("PatientRecords")
-  invoices            Invoice[]                 @relation("PatientInvoices")
-  paymentsReceived    Payment[]
-  dispensedMeds       Prescription[]            @relation("PrescriptionsDispensed")
-  stockMovements      StockMovement[]           @relation("StockMovementsRecorded")
-  notifications       Notification[]
-  chatParticipations  ConversationParticipant[]
-  messages            Message[]
-  smsMessages         SmsMessage[]              @relation("SmsRecipient")
-  smsSent             SmsMessage[]              @relation("SmsSender")
-  callsMade           Call[]                    @relation("CallsMade")
-  callsReceived       Call[]                    @relation("CallsReceived")
-  ratingsReceived     DoctorRating[]            @relation("RatingsReceived")
-  ratingsGiven        DoctorRating[]            @relation("RatingsGiven")
-  consultationsBooked Consultation[]            @relation("PatientConsultations")
-  consultationsGiven  Consultation[]            @relation("DoctorConsultations")
-  payoutsReceived     Payout[]
-  pharmacy            Pharmacy?
-  cartItems           CartItem[]
-  pharmacyOrders      PharmacyOrder[]
-  testsAsPatient      DiagnosticTest[]          @relation("PatientTests")
-  testsOrdered        DiagnosticTest[]          @relation("TestsOrdered")
-  testResultsEntered  DiagnosticTest[]          @relation("TestResultsEntered")
-  referralsAsPatient  Referral[]                @relation("PatientReferrals")
-  referralsMade       Referral[]                @relation("ReferralsMade")
-  referralsReceived   Referral[]                @relation("ReferralsReceived")
-  referralsNavigated  Referral[]                @relation("ReferralsNavigated")
-  referralsClosed     Referral[]                @relation("ReferralsClosed")
-  careEvents          CareEvent[]               @relation("CareEventsLogged")
-  prescriptionScans   PrescriptionScan[]
-  passwordResets      PasswordResetCode[]
-  invitesSent         PatientInvite[]           @relation("InvitesSent")
-  invitesAccepted     PatientInvite[]           @relation("InvitesAccepted")
-  malariaScreenings   MalariaScreening[]
-  malariaCases        MalariaCase[]             @relation("MalariaPatient")
-  malariaOpened       MalariaCase[]             @relation("MalariaOpenedBy")
-  malariaTested       MalariaCase[]             @relation("MalariaTestedBy")
-  malariaPlansDrafted MalariaCase[]             @relation("MalariaPlanDraftedBy")
-  malariaPlansApproved MalariaCase[]            @relation("MalariaPlanApprovedBy")
-  malariaCampaigns    MalariaCampaign[]
+  doctorAppointments   Appointment[]             @relation("DoctorAppointments")
+  patientAppointments  Appointment[]             @relation("PatientAppointments")
+  doctorRecords        MedicalRecord[]           @relation("DoctorRecords")
+  patientRecords       MedicalRecord[]           @relation("PatientRecords")
+  invoices             Invoice[]                 @relation("PatientInvoices")
+  paymentsReceived     Payment[]
+  dispensedMeds        Prescription[]            @relation("PrescriptionsDispensed")
+  stockMovements       StockMovement[]           @relation("StockMovementsRecorded")
+  notifications        Notification[]
+  chatParticipations   ConversationParticipant[]
+  messages             Message[]
+  smsMessages          SmsMessage[]              @relation("SmsRecipient")
+  smsSent              SmsMessage[]              @relation("SmsSender")
+  callsMade            Call[]                    @relation("CallsMade")
+  callsReceived        Call[]                    @relation("CallsReceived")
+  ratingsReceived      DoctorRating[]            @relation("RatingsReceived")
+  ratingsGiven         DoctorRating[]            @relation("RatingsGiven")
+  consultationsBooked  Consultation[]            @relation("PatientConsultations")
+  consultationsGiven   Consultation[]            @relation("DoctorConsultations")
+  payoutsReceived      Payout[]
+  pharmacy             Pharmacy?
+  cartItems            CartItem[]
+  pharmacyOrders       PharmacyOrder[]
+  testsAsPatient       DiagnosticTest[]          @relation("PatientTests")
+  testsOrdered         DiagnosticTest[]          @relation("TestsOrdered")
+  testResultsEntered   DiagnosticTest[]          @relation("TestResultsEntered")
+  referralsAsPatient   Referral[]                @relation("PatientReferrals")
+  referralsMade        Referral[]                @relation("ReferralsMade")
+  referralsReceived    Referral[]                @relation("ReferralsReceived")
+  referralsNavigated   Referral[]                @relation("ReferralsNavigated")
+  referralsClosed      Referral[]                @relation("ReferralsClosed")
+  careEvents           CareEvent[]               @relation("CareEventsLogged")
+  prescriptionScans    PrescriptionScan[]
+  passwordResets       PasswordResetCode[]
+  invitesSent          PatientInvite[]           @relation("InvitesSent")
+  invitesAccepted      PatientInvite[]           @relation("InvitesAccepted")
+  malariaScreenings    MalariaScreening[]
+  malariaCases         MalariaCase[]             @relation("MalariaPatient")
+  malariaOpened        MalariaCase[]             @relation("MalariaOpenedBy")
+  malariaTested        MalariaCase[]             @relation("MalariaTestedBy")
+  malariaPlansDrafted  MalariaCase[]             @relation("MalariaPlanDraftedBy")
+  malariaPlansApproved MalariaCase[]             @relation("MalariaPlanApprovedBy")
+  malariaCampaigns     MalariaCampaign[]
 
   @@index([role])
 }
@@ -314,10 +314,10 @@ model Appointment {
   createdAt  DateTime          @default(now())
   updatedAt  DateTime          @updatedAt
 
-  record   MedicalRecord?
-  invoices Invoice[]
-  calls    Call[]
-  rating   DoctorRating?
+  record       MedicalRecord?
+  invoices     Invoice[]
+  calls        Call[]
+  rating       DoctorRating?
   /// The paid booking this appointment came from, if the doctor charges a fee.
   consultation Consultation?
   /// The referral this appointment was booked for, if any.
@@ -354,6 +354,9 @@ model MedicalRecord {
   patient       User         @relation("PatientRecords", fields: [patientId], references: [id])
   doctorId      String
   doctor        User         @relation("DoctorRecords", fields: [doctorId], references: [id])
+  /// Where the doctor sent this visit's prescriptions. Only that pharmacy sees them (and the patient's name).
+  pharmacyId    String?
+  pharmacy      Pharmacy?    @relation(fields: [pharmacyId], references: [id], onDelete: SetNull)
 
   chiefComplaint   String?
   diagnosis        String
@@ -371,8 +374,8 @@ model MedicalRecord {
   prescriptions Prescription[]
   tests         DiagnosticTest[]
   referrals     Referral[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
   @@index([patientId, createdAt])
 }
@@ -405,27 +408,30 @@ model Prescription {
 
 /// A medication the pharmacy stocks, with the quantity currently on hand.
 model Medication {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
+  /// The pharmacy whose shelf this is. Each pharmacy keeps its own stock; null is the clinic's older shared stock (admins only).
+  pharmacyId   String?
+  pharmacy     Pharmacy? @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
   name         String
   strength     String? // e.g. "500mg"
   form         String? // e.g. "Tablet", "Syrup"
   /// What one unit of stock is: tablet, capsule, bottle, vial.
-  unit         String   @default("unit")
+  unit         String    @default("unit")
   /// Quantity on hand. Only ever changed alongside a StockMovement.
-  quantity     Int      @default(0)
+  quantity     Int       @default(0)
   /// Stock at or below this counts as low and raises an alert.
-  reorderLevel Int      @default(0)
-  unitPrice    Decimal? @db.Decimal(12, 2)
+  reorderLevel Int       @default(0)
+  unitPrice    Decimal?  @db.Decimal(12, 2)
   notes        String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   movements     StockMovement[]
   prescriptions Prescription[]
 
-  @@unique([name, strength])
-  @@index([isActive, name])
+  @@unique([pharmacyId, name, strength])
+  @@index([pharmacyId, isActive, name])
 }
 
 /// Append-only ledger of every change to a medication's stock, so the
@@ -531,36 +537,38 @@ model CheckoutSession {
  * declined or cancelled first, the whole fee is refunded to the patient's refund account.
  */
 model Consultation {
-  id            String        @id @default(cuid())
+  id            String           @id @default(cuid())
   patientId     String
-  patient       User          @relation("PatientConsultations", fields: [patientId], references: [id])
+  patient       User             @relation("PatientConsultations", fields: [patientId], references: [id])
   doctorId      String
-  doctor        User          @relation("DoctorConsultations", fields: [doctorId], references: [id])
-  invoiceId     String        @unique
-  invoice       Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  appointmentId String?       @unique
-  appointment   Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  doctor        User             @relation("DoctorConsultations", fields: [doctorId], references: [id])
+  invoiceId     String           @unique
+  invoice       Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  appointmentId String?          @unique
+  appointment   Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   // The visit asked for; copied onto the appointment once paid.
   title         String
   startsAt      DateTime
   visitType     VisitType
   hospitalId    String?
-  fee           Decimal       @db.Decimal(12, 2)
-  platformFee   Decimal       @db.Decimal(12, 2)
-  doctorShare   Decimal       @db.Decimal(12, 2)
+  fee           Decimal          @db.Decimal(12, 2)
+  platformFee   Decimal          @db.Decimal(12, 2)
+  doctorShare   Decimal          @db.Decimal(12, 2)
   refundWallet  MobileWallet
   refundAccount String
   /// How the fee was paid; payouts and refunds come from the same provider.
   paidVia       CheckoutChannel?
   paidAt        DateTime?
   payouts       Payout[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
   @@index([doctorId])
 }
 
-/** Money sent out of the platform's Monime or TenkiPay account for a consultation or a pharmacy order. */
+/**
+ * Money sent out of the platform's Monime or TenkiPay account for a consultation or a pharmacy order.
+ */
 model Payout {
   id             String         @id @default(cuid())
   consultationId String?
@@ -569,19 +577,19 @@ model Payout {
   order          PharmacyOrder? @relation(fields: [orderId], references: [id])
   kind           PayoutKind
   recipientId    String
-  recipient      User         @relation(fields: [recipientId], references: [id])
-  amount         Decimal      @db.Decimal(12, 2)
+  recipient      User           @relation(fields: [recipientId], references: [id])
+  amount         Decimal        @db.Decimal(12, 2)
   /// Sent through TenkiPay (for fees paid with TenkiPay) rather than Monime.
   viaTenkipay    Boolean
   /// Where it goes; null while a doctor's payment waits for them to add a payout number.
   wallet         MobileWallet?
   account        String?
-  status         PayoutStatus @default(PENDING)
+  status         PayoutStatus   @default(PENDING)
   /// The provider's payout (Monime) or transfer (TenkiPay) id.
-  providerId     String?      @unique
+  providerId     String?        @unique
   failureReason  String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   /// At most one payment and one refund per consultation, and per order.
   @@unique([consultationId, kind])
@@ -589,33 +597,39 @@ model Payout {
   @@index([status])
 }
 
-/** An independent pharmacy, run by a pharmacist, selling its own stock to patients. */
+/**
+ * An independent pharmacy, run by a pharmacist, selling its own stock to patients.
+ */
 model Pharmacy {
-  id            String            @id @default(cuid())
-  ownerId       String            @unique
-  owner         User              @relation(fields: [ownerId], references: [id])
-  name          String
-  address       String
-  city          String?
-  phone         String?
+  id                  String            @id @default(cuid())
+  ownerId             String            @unique
+  owner               User              @relation(fields: [ownerId], references: [id])
+  name                String
+  address             String
+  city                String?
+  phone               String?
   /// Map position, so patients see how far away it is. Set by the pharmacist standing in the pharmacy.
-  latitude      Float?
-  longitude     Float?
+  latitude            Float?
+  longitude           Float?
   /// What home delivery costs; null means pickup only.
-  deliveryFee   Decimal?          @db.Decimal(12, 2)
+  deliveryFee         Decimal?          @db.Decimal(12, 2)
   /// Where the pharmacy's share of orders is sent.
-  payoutWallet  MobileWallet?
-  payoutAccount String?
+  payoutWallet        MobileWallet?
+  payoutAccount       String?
   /// Admins can take a pharmacy off the shop.
-  isActive      Boolean           @default(true)
-  products      PharmacyProduct[]
-  orders        PharmacyOrder[]
-  malariaCases  MalariaCase[]
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  isActive            Boolean           @default(true)
+  products            PharmacyProduct[]
+  orders              PharmacyOrder[]
+  malariaCases        MalariaCase[]
+  medications         Medication[]
+  prescriptionRecords MedicalRecord[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 }
 
-/** Something a pharmacy sells, with its own price and stock (separate from the clinic's inventory). */
+/**
+ * Something a pharmacy sells, with its own price and stock (separate from the clinic's inventory).
+ */
 model PharmacyProduct {
   id          String              @id @default(cuid())
   pharmacyId  String
@@ -659,18 +673,20 @@ model PrescriptionScan {
   @@index([userId, createdAt])
 }
 
-/** A patient's shopping cart: one row per product, all from one pharmacy. */
+/**
+ * A patient's shopping cart: one row per product, all from one pharmacy.
+ */
 model CartItem {
-  id        String          @id @default(cuid())
-  userId    String
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  productId String
-  product   PharmacyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity  Int
+  id                 String            @id @default(cuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId          String
+  product            PharmacyProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity           Int
   /// The prescription scan this was added from, if any; it goes with the order.
   prescriptionScanId String?
   prescriptionScan   PrescriptionScan? @relation(fields: [prescriptionScanId], references: [id], onDelete: SetNull)
-  createdAt DateTime        @default(now())
+  createdAt          DateTime          @default(now())
 
   @@unique([userId, productId])
 }
@@ -681,47 +697,49 @@ model CartItem {
  * once the patient has the order. A paid order cancelled before then is refunded in full.
  */
 model PharmacyOrder {
-  id              String              @id @default(cuid())
-  number          Int                 @unique @default(autoincrement())
-  patientId       String
-  patient         User                @relation(fields: [patientId], references: [id])
-  pharmacyId      String
-  pharmacy        Pharmacy            @relation(fields: [pharmacyId], references: [id])
-  invoiceId       String              @unique
-  invoice         Invoice             @relation(fields: [invoiceId], references: [id])
-  status          PharmacyOrderStatus @default(AWAITING_PAYMENT)
-  fulfilment      Fulfilment
-  deliveryAddress String?
-  contactPhone    String
-  subtotal        Decimal             @db.Decimal(12, 2)
-  deliveryFee     Decimal             @db.Decimal(12, 2)
-  total           Decimal             @db.Decimal(12, 2)
-  platformFee     Decimal             @db.Decimal(12, 2)
-  pharmacyShare   Decimal             @db.Decimal(12, 2)
-  refundWallet    MobileWallet
-  refundAccount   String
-  paidVia         CheckoutChannel?
-  paidAt          DateTime?
-  dispatchedAt    DateTime?
-  deliveredAt     DateTime?
-  receivedAt      DateTime?
-  cancelledAt     DateTime?
+  id                 String              @id @default(cuid())
+  number             Int                 @unique @default(autoincrement())
+  patientId          String
+  patient            User                @relation(fields: [patientId], references: [id])
+  pharmacyId         String
+  pharmacy           Pharmacy            @relation(fields: [pharmacyId], references: [id])
+  invoiceId          String              @unique
+  invoice            Invoice             @relation(fields: [invoiceId], references: [id])
+  status             PharmacyOrderStatus @default(AWAITING_PAYMENT)
+  fulfilment         Fulfilment
+  deliveryAddress    String?
+  contactPhone       String
+  subtotal           Decimal             @db.Decimal(12, 2)
+  deliveryFee        Decimal             @db.Decimal(12, 2)
+  total              Decimal             @db.Decimal(12, 2)
+  platformFee        Decimal             @db.Decimal(12, 2)
+  pharmacyShare      Decimal             @db.Decimal(12, 2)
+  refundWallet       MobileWallet
+  refundAccount      String
+  paidVia            CheckoutChannel?
+  paidAt             DateTime?
+  dispatchedAt       DateTime?
+  deliveredAt        DateTime?
+  receivedAt         DateTime?
+  cancelledAt        DateTime?
   /// Why it was cancelled, or what the patient reported when disputing it.
-  note            String?
+  note               String?
   /// The prescription photo the order was made from, for the pharmacy to check.
   prescriptionScanId String?
-  prescriptionScan   PrescriptionScan? @relation(fields: [prescriptionScanId], references: [id], onDelete: SetNull)
-  items           PharmacyOrderItem[]
-  payouts         Payout[]
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  prescriptionScan   PrescriptionScan?   @relation(fields: [prescriptionScanId], references: [id], onDelete: SetNull)
+  items              PharmacyOrderItem[]
+  payouts            Payout[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([pharmacyId, status])
   @@index([patientId])
   @@index([status, deliveredAt])
 }
 
-/** A line of an order, copied from the product when ordered so later edits don't change it. */
+/**
+ * A line of an order, copied from the product when ordered so later edits don't change it.
+ */
 model PharmacyOrderItem {
   id        String           @id @default(cuid())
   orderId   String
@@ -773,37 +791,39 @@ enum ReferralStatus {
   CANCELLED
 }
 
-/** A diagnostic test or lab investigation a doctor ordered, followed until the patient knows the result. */
+/**
+ * A diagnostic test or lab investigation a doctor ordered, followed until the patient knows the result.
+ */
 model DiagnosticTest {
-  id           String      @id @default(cuid())
-  patientId    String
-  patient      User        @relation("PatientTests", fields: [patientId], references: [id])
-  orderedById  String
-  orderedBy    User        @relation("TestsOrdered", fields: [orderedById], references: [id])
+  id             String         @id @default(cuid())
+  patientId      String
+  patient        User           @relation("PatientTests", fields: [patientId], references: [id])
+  orderedById    String
+  orderedBy      User           @relation("TestsOrdered", fields: [orderedById], references: [id])
   /// The consultation it was ordered from, if any.
-  recordId     String?
-  record       MedicalRecord? @relation(fields: [recordId], references: [id], onDelete: SetNull)
-  name         String
-  kind         TestKind
-  urgency      Urgency     @default(ROUTINE)
+  recordId       String?
+  record         MedicalRecord? @relation(fields: [recordId], references: [id], onDelete: SetNull)
+  name           String
+  kind           TestKind
+  urgency        Urgency        @default(ROUTINE)
   /// What the doctor wants to know, for the lab and the reviewer.
-  question     String?
-  status       TestStatus  @default(ORDERED)
+  question       String?
+  status         TestStatus     @default(ORDERED)
   /// When the result should be in; past this with no result, the test is overdue.
-  dueAt        DateTime
-  collectedAt  DateTime?
-  result       String?
-  abnormal     Boolean?
-  resultedAt   DateTime?
-  resultById   String?
-  resultBy     User?       @relation("TestResultsEntered", fields: [resultById], references: [id], onDelete: SetNull)
-  reviewNote   String?
-  reviewedAt   DateTime?
+  dueAt          DateTime
+  collectedAt    DateTime?
+  result         String?
+  abnormal       Boolean?
+  resultedAt     DateTime?
+  resultById     String?
+  resultBy       User?          @relation("TestResultsEntered", fields: [resultById], references: [id], onDelete: SetNull)
+  reviewNote     String?
+  reviewedAt     DateTime?
   communicatedAt DateTime?
-  cancelledAt  DateTime?
-  events       CareEvent[]
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  cancelledAt    DateTime?
+  events         CareEvent[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   @@index([status, dueAt])
   @@index([patientId])
@@ -863,21 +883,23 @@ model Referral {
   @@index([navigatorId, status])
 }
 
-/** One entry on a test's or referral's timeline: a status change, a note, a contact with the patient, or an alert. */
+/**
+ * One entry on a test's or referral's timeline: a status change, a note, a contact with the patient, or an alert.
+ */
 model CareEvent {
-  id         String          @id @default(cuid())
-  testId     String?
-  test       DiagnosticTest? @relation(fields: [testId], references: [id], onDelete: Cascade)
-  referralId String?
-  referral   Referral?       @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  id            String          @id @default(cuid())
+  testId        String?
+  test          DiagnosticTest? @relation(fields: [testId], references: [id], onDelete: Cascade)
+  referralId    String?
+  referral      Referral?       @relation(fields: [referralId], references: [id], onDelete: Cascade)
   malariaCaseId String?
-  malariaCase MalariaCase?   @relation(fields: [malariaCaseId], references: [id], onDelete: Cascade)
-  actorId    String?
-  actor      User?           @relation("CareEventsLogged", fields: [actorId], references: [id], onDelete: SetNull)
+  malariaCase   MalariaCase?    @relation(fields: [malariaCaseId], references: [id], onDelete: Cascade)
+  actorId       String?
+  actor         User?           @relation("CareEventsLogged", fields: [actorId], references: [id], onDelete: SetNull)
   /// STATUS, NOTE, CONTACT (a call or visit with the patient), SMS or ALERT.
-  kind       String
-  text       String
-  createdAt  DateTime        @default(now())
+  kind          String
+  text          String
+  createdAt     DateTime        @default(now())
 
   @@index([testId, createdAt])
   @@index([referralId, createdAt])
@@ -1010,7 +1032,9 @@ model Call {
 }
 
 /// A one-time code texted to a patient's phone to sign in (src/lib/login-codes.ts).
-/** A one-time code texted to an account's phone to reset a forgotten password. Stored hashed. */
+/**
+ * A one-time code texted to an account's phone to reset a forgotten password. Stored hashed.
+ */
 model PasswordResetCode {
   id        String    @id @default(cuid())
   userId    String
@@ -1112,7 +1136,9 @@ enum MalariaTestType {
   MICROSCOPY
 }
 
-/** One malaria symptom check, by Omega with a patient (or by a health worker for them). */
+/**
+ * One malaria symptom check, by Omega with a patient (or by a health worker for them).
+ */
 model MalariaScreening {
   id          String         @id @default(cuid())
   patientId   String
@@ -1137,7 +1163,9 @@ model MalariaScreening {
   @@index([patientId, createdAt])
 }
 
-/** A suspected malaria case, followed from referral through test, treatment and completion. */
+/**
+ * A suspected malaria case, followed from referral through test, treatment and completion.
+ */
 model MalariaCase {
   id                 String            @id @default(cuid())
   number             Int               @unique @default(autoincrement())
@@ -1208,7 +1236,9 @@ model MalariaCase {
   @@index([country, district])
 }
 
-/** The patient ticking off a treatment day. */
+/**
+ * The patient ticking off a treatment day.
+ */
 model MalariaDose {
   id      String      @id @default(cuid())
   caseId  String
@@ -1219,7 +1249,9 @@ model MalariaDose {
   @@unique([caseId, day])
 }
 
-/** A malaria prevention message sent to patients, in the app and/or by SMS. */
+/**
+ * A malaria prevention message sent to patients, in the app and/or by SMS.
+ */
 model MalariaCampaign {
   id         String   @id @default(cuid())
   body       String
@@ -1238,7 +1270,9 @@ model MalariaCampaign {
   @@index([createdAt])
 }
 
-/** Small app-wide settings, such as the weekly malaria tips. */
+/**
+ * Small app-wide settings, such as the weekly malaria tips.
+ */
 model AppSetting {
   key       String   @id
   value     Json

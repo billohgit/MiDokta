@@ -2,7 +2,7 @@ import "server-only";
 
 import { type Prisma, Role, type StockMovementType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { PORTAL_TOKEN, notifyRolesOnce } from "@/lib/notifications";
+import { PORTAL_TOKEN, notifyUsersOnce } from "@/lib/notifications";
 
 /** Thrown for problems the pharmacist can fix, e.g. not enough stock. Actions turn these into form errors. */
 export class StockError extends Error {}
@@ -13,7 +13,9 @@ export const LOW_STOCK_WHERE = {
   quantity: { lte: prisma.medication.fields.reorderLevel },
 } satisfies Prisma.MedicationWhereInput;
 
-export const lowStockCount = () => prisma.medication.count({ where: LOW_STOCK_WHERE });
+/** How many items need reordering; `scope` limits it to one pharmacy's shelf. */
+export const lowStockCount = (scope: Prisma.MedicationWhereInput = {}) =>
+  prisma.medication.count({ where: { AND: [LOW_STOCK_WHERE, scope] } });
 
 /** How a medication reads in a sentence: "Amoxicillin 500mg". */
 export const medicationLabel = (m: { name: string; strength: string | null }) =>
@@ -73,18 +75,25 @@ export async function applyStockChange(tx: Prisma.TransactionClient, change: Sto
 }
 
 /**
- * Alerts pharmacists and admins when a medication has run low, at most once a day
+ * Alerts the pharmacy that owns the item, and admins, when a medication has run low, at most once a day
  * for each level so a busy dispensing round doesn't flood the bell.
  */
-export async function alertIfLow(medication: { id: string; name: string; strength: string | null; unit: string; quantity: number; reorderLevel: number }) {
+export async function alertIfLow(medication: { id: string; pharmacyId: string | null; name: string; strength: string | null; unit: string; quantity: number; reorderLevel: number }) {
   if (medication.quantity > medication.reorderLevel) return;
+
+  const [owner, admins] = await Promise.all([
+    medication.pharmacyId
+      ? prisma.pharmacy.findUnique({ where: { id: medication.pharmacyId }, select: { ownerId: true } })
+      : null,
+    prisma.user.findMany({ where: { role: Role.ADMIN, isActive: true }, select: { id: true } }),
+  ]);
 
   const out = medication.quantity === 0;
   const label = medicationLabel(medication);
   const today = new Date().toISOString().slice(0, 10);
 
-  await notifyRolesOnce(
-    [Role.PHARMACIST, Role.ADMIN],
+  await notifyUsersOnce(
+    [owner?.ownerId, ...admins.map((a) => a.id)],
     {
       type: "STOCK_LOW",
       title: out ? `${label} is out of stock` : `${label} is running low`,

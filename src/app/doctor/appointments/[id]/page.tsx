@@ -25,6 +25,12 @@ export default async function ConsultationPage({ params }: { params: Promise<{ i
   const isOpenRequest = appt?.doctorId === null && appt.status === "PENDING";
   if (!appt || (appt.doctorId !== doctor.id && !isOpenRequest)) notFound();
 
+  const pharmacies = await prisma.pharmacy.findMany({
+    where: { OR: [{ isActive: true }, { id: appt.record?.pharmacyId ?? "__none__" }] },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, city: true },
+  });
+
   const history = (await patientRecords(appt.patientId, 6)).filter((r) => r.appointmentId !== appt.id).slice(0, 5);
 
   const record: RecordFormData | null = appt.record && {
@@ -39,6 +45,7 @@ export default async function ConsultationPage({ params }: { params: Promise<{ i
     weight: appt.record.weight?.toString() ?? null,
     height: appt.record.height?.toString() ?? null,
     followUpDate: appt.record.followUpDate?.toISOString().slice(0, 10) ?? null,
+    pharmacyId: appt.record.pharmacyId,
     prescriptions: appt.record.prescriptions.map((p) => ({
       medication: p.medication,
       dosage: p.dosage,
@@ -105,7 +112,7 @@ export default async function ConsultationPage({ params }: { params: Promise<{ i
       />
 
       {canWrite ? (
-        <ConsultationForm appointmentId={appt.id} record={record} completed={appt.status === "COMPLETED"} />
+        <ConsultationForm appointmentId={appt.id} record={record} completed={appt.status === "COMPLETED"} pharmacies={pharmacies} />
       ) : (
         <div className="empty-banner">
           {appt.status === "PENDING"

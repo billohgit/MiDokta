@@ -5,6 +5,7 @@ import { visibleAppointmentsWhere, visibleInvoicesWhere, visiblePatientsWhere } 
 import { upcomingEvents } from "@/lib/appointments";
 import { formatMoney } from "@/lib/money";
 import { lowStockCount } from "@/lib/stock";
+import { medicationScope, prescriptionScope } from "@/lib/my-pharmacy";
 import { STAFF_PORTAL_ROLES } from "@/lib/roles";
 import StatCard from "@/components/StatCard";
 import Calendar from "@/components/Calendar";
@@ -50,10 +51,11 @@ export default async function StaffDashboardPage() {
       { label: "Collected Today", value: formatMoney(Number(collectedToday._sum.amount ?? 0)), icon: "fa-sack-dollar" }
     );
   } else if (staff.role === Role.PHARMACIST) {
+    const [rxScope, stockScope] = await Promise.all([prescriptionScope(staff), medicationScope(staff)]);
     const [toDispense, dispensedToday, lowStock] = await Promise.all([
-      prisma.prescription.count({ where: { dispensedAt: null } }),
-      prisma.prescription.count({ where: { dispensedAt: { gte: dayStart } } }),
-      lowStockCount(),
+      prisma.prescription.count({ where: { AND: [rxScope, { dispensedAt: null }] } }),
+      prisma.prescription.count({ where: { AND: [rxScope, { dispensedAt: { gte: dayStart } }] } }),
+      lowStockCount(stockScope),
     ]);
     stats.splice(
       1,

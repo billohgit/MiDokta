@@ -6,6 +6,7 @@ import PrescriptionsView from "@/components/prescriptions/PrescriptionsView";
 import type { MedicationOption } from "@/components/inventory/types";
 import type { PrescriptionRow } from "@/components/prescriptions/types";
 import { clinicianName } from "@/lib/clinician";
+import { medicationScope, prescriptionScope } from "@/lib/my-pharmacy";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,13 @@ export const dynamic = "force-dynamic";
 const TAKE = 300;
 
 export default async function PrescriptionsPage() {
-  await requireUser(Role.PHARMACIST);
+  const me = await requireUser(Role.PHARMACIST);
+  // Only prescriptions a doctor sent to this pharmacy, filled from this pharmacy's own stock.
+  const [rxScope, stockScope] = await Promise.all([prescriptionScope(me), medicationScope(me)]);
 
   const [prescriptions, catalogue] = await Promise.all([
     prisma.prescription.findMany({
+      where: rxScope,
       orderBy: [{ dispensedAt: { sort: "asc", nulls: "first" } }, { record: { createdAt: "desc" } }],
       take: TAKE,
       include: {
@@ -32,7 +36,7 @@ export default async function PrescriptionsPage() {
       },
     }),
     prisma.medication.findMany({
-      where: { isActive: true },
+      where: { AND: [stockScope, { isActive: true }] },
       orderBy: { name: "asc" },
       select: { id: true, name: true, strength: true, unit: true, quantity: true, isActive: true },
     }),

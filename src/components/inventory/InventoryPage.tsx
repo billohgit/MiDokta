@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/money";
 import { medicationLabel } from "@/lib/stock";
@@ -10,13 +11,17 @@ const MOVEMENTS = 40;
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** The pharmacy stock list, shared by the pharmacist and admin portals. */
-export default async function InventoryPage({ canDelete }: { canDelete: boolean }) {
+/**
+ * The stock list, shared by the pharmacist and admin portals. A pharmacist sees only their own
+ * pharmacy's shelf (empty for a pharmacy that has just registered); admins see every pharmacy's.
+ */
+export default async function InventoryPage({ canDelete, scope = {} }: { canDelete: boolean; scope?: Prisma.MedicationWhereInput }) {
   const since = new Date(Date.now() - THIRTY_DAYS_MS);
 
   const [medications, movements, dispensed, lastDeliveries] = await Promise.all([
-    prisma.medication.findMany({ orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
+    prisma.medication.findMany({ where: scope, orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
     prisma.stockMovement.findMany({
+      where: { medication: scope },
       orderBy: { createdAt: "desc" },
       take: MOVEMENTS,
       include: {
@@ -26,12 +31,12 @@ export default async function InventoryPage({ canDelete }: { canDelete: boolean 
     }),
     prisma.stockMovement.groupBy({
       by: ["medicationId"],
-      where: { type: "DISPENSED", createdAt: { gte: since } },
+      where: { type: "DISPENSED", createdAt: { gte: since }, medication: scope },
       _sum: { change: true },
     }),
     prisma.stockMovement.groupBy({
       by: ["medicationId"],
-      where: { type: "RECEIVED" },
+      where: { type: "RECEIVED", medication: scope },
       _max: { createdAt: true },
     }),
   ]);

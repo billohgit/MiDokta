@@ -6,6 +6,14 @@ import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
 import { type ActionResult, DENIED, decimalValue, fail, intValue, isUniqueViolation, text } from "@/lib/form";
 import { StockError, alertIfLow, applyStockChange, medicationLabel } from "@/lib/stock";
+import { medicationScope, scopedPharmacy } from "@/lib/my-pharmacy";
+
+const NO_PHARMACY = "Set up your pharmacy under My Pharmacy first, then add your stock.";
+
+/** Whether the stock item is one `user` may change (a pharmacist's own pharmacy's; admins any). */
+async function ownsMedication(user: Parameters<typeof medicationScope>[0], id: string) {
+  return (await prisma.medication.count({ where: { AND: [await medicationScope(user), { id }] } })) > 0;
+}
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -36,6 +44,10 @@ export async function saveMedication(formData: FormData): Promise<ActionResult> 
   const unitPrice = decimalValue(formData, "unitPrice", 0, 10_000_000);
   if (unitPrice === undefined) return fail("Enter a valid unit price.");
 
+  // A pharmacist's items go on their own pharmacy's shelf.
+  const pharmacyId = await scopedPharmacy(user);
+  if (pharmacyId === null) return fail(NO_PHARMACY);
+
   const data = {
     name,
     strength: text(formData, "strength"),
@@ -48,13 +60,13 @@ export async function saveMedication(formData: FormData): Promise<ActionResult> 
 
   try {
     if (id) {
-      const { count } = await prisma.medication.updateMany({ where: { id }, data });
+      const { count } = await prisma.medication.updateMany({ where: { AND: [await medicationScope(user), { id }] }, data });
       if (count === 0) return fail("Medication not found.");
     } else {
       // Opening stock goes through the ledger like any other delivery, so the
       // quantity on hand always has a movement behind it.
       const opening = intValue(formData, "quantity", 0, 1_000_000) ?? 0;
-      const created = await prisma.medication.create({ data });
+      const created = await prisma.medication.create({ data: { ...data, pharmacyId: pharmacyId ?? null } });
       if (opening > 0) {
         await prisma.$transaction((tx) =>
           applyStockChange(tx, {
@@ -68,7 +80,7 @@ export async function saveMedication(formData: FormData): Promise<ActionResult> 
       }
     }
   } catch (e) {
-    if (isUniqueViolation(e)) return fail("That medication and strength is already in the catalogue.");
+    if (isUniqueViolation(e)) return fail("That medication and strength is already in your stock.");
     throw e;
   }
 
@@ -85,6 +97,7 @@ export async function receiveStock(formData: FormData): Promise<ActionResult> {
   const quantity = intValue(formData, "quantity", 1, 1_000_000);
   if (!medicationId) return fail("Choose a medication.");
   if (!quantity) return fail("Enter how many units arrived.");
+  if (!(await ownsMedication(user, medicationId))) return fail("Medication not found.");
 
   return withStockErrors(async () => {
     await prisma.$transaction((tx) =>
@@ -112,6 +125,7 @@ export async function adjustStock(formData: FormData): Promise<ActionResult> {
   if (!medicationId) return fail("Choose a medication.");
   if (counted === null || counted === undefined) return fail("Enter the quantity actually on hand.");
   if (!note) return fail("Say why the count is being corrected.");
+  if (!(await ownsMedication(user, medicationId))) return fail("Medication not found.");
 
   return withStockErrors(async () => {
     const medication = await prisma.medication.findUnique({ where: { id: medicationId } });
@@ -136,8 +150,9 @@ export async function adjustStock(formData: FormData): Promise<ActionResult> {
 }
 
 export async function setMedicationActive(id: string, isActive: boolean): Promise<ActionResult> {
-  if (!(await stockKeeper())) return DENIED;
-  const { count } = await prisma.medication.updateMany({ where: { id }, data: { isActive } });
+  const user = await stockKeeper();
+  if (!user) return DENIED;
+  const { count } = await prisma.medication.updateMany({ where: { AND: [await medicationScope(user), { id }] }, data: { isActive } });
   if (count === 0) return fail("Medication not found.");
   refresh();
   return { ok: true };
