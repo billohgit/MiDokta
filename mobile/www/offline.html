@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mi Dokta</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f7fb; color: #1f2937; text-align: center;
+    }
+    main { max-width: 340px; }
+    img { width: 96px; height: 96px; object-fit: contain; border-radius: 20px; }
+    h1 { font-size: 1.3rem; margin: 20px 0 8px; }
+    p { margin: 0 0 24px; line-height: 1.5; color: #4b5563; }
+    button {
+      width: 100%; padding: 14px; border: 0; border-radius: 12px; font-size: 1rem; font-weight: 600;
+      background: #b71c1c; color: #fff;
+    }
+    button:disabled { opacity: .6; }
+    small { display: block; margin-top: 16px; color: #6b7280; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="logo.png" alt="Mi Dokta" />
+    <h1>You're offline</h1>
+    <p>Mi Dokta couldn't reach the server. Check your mobile data or Wi-Fi, then try again.</p>
+    <button id="retry" type="button">Try again</button>
+    <small id="status" aria-live="polite"></small>
+  </main>
+  <script>
+    // The app's start page is the server itself; going back to it is a full retry.
+    var button = document.getElementById("retry");
+    var status = document.getElementById("status");
+    function retry() {
+      button.disabled = true;
+      status.textContent = "Connecting...";
+      var server = (window.Capacitor && window.Capacitor.getServerUrl && window.Capacitor.getServerUrl()) || "";
+      if (server) window.location.replace(server);
+      else window.location.reload();
+      setTimeout(function () { button.disabled = false; status.textContent = ""; }, 8000);
+    }
+    button.addEventListener("click", retry);
+    // Come back on our own as soon as the phone reconnects.
+    window.addEventListener("online", retry);
+  </script>
+</body>
+</html>

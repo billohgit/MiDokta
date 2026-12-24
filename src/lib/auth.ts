@@ -7,6 +7,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { type Role, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PORTAL_BASE } from "@/lib/roles";
+import { PUSH_DEVICE_COOKIE } from "@/lib/push-device";
 
 const COOKIE = "session";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -40,7 +41,14 @@ export async function createSession(userId: string) {
 }
 
 export async function destroySession() {
-  (await cookies()).delete(COOKIE);
+  const jar = await cookies();
+  jar.delete(COOKIE);
+  // A phone with the app stops getting this person's notifications once they sign out of it.
+  const pushToken = jar.get(PUSH_DEVICE_COOKIE)?.value;
+  if (pushToken) {
+    jar.delete(PUSH_DEVICE_COOKIE);
+    await prisma.pushDevice.deleteMany({ where: { token: pushToken } }).catch((e) => console.error("Unregistering push device failed", e));
+  }
 }
 
 /** The verified session token's claims, or null. Cached per request. */

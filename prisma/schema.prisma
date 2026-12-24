@@ -259,6 +259,7 @@ model User {
   dispensedMeds        Prescription[]            @relation("PrescriptionsDispensed")
   stockMovements       StockMovement[]           @relation("StockMovementsRecorded")
   notifications        Notification[]
+  pushDevices          PushDevice[]
   chatParticipations   ConversationParticipant[]
   messages             Message[]
   smsMessages          SmsMessage[]              @relation("SmsRecipient")
@@ -921,6 +922,26 @@ model Notification {
 
   @@index([userId, readAt])
   @@index([userId, createdAt])
+}
+
+enum PushPlatform {
+  ANDROID
+  IOS
+}
+
+/// A phone running the Mi Dokta app, signed in as `userId`, that can receive push notifications.
+/// `token` is an FCM registration token (Android) or an APNs device token (iOS). Signing in as
+/// someone else on the same phone moves the row to them; signing out deletes it.
+model PushDevice {
+  id         String       @id @default(cuid())
+  token      String       @unique
+  platform   PushPlatform
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  lastSeenAt DateTime     @default(now())
+
+  @@index([userId])
 }
 
 /// A chat thread: direct (exactly two people) or a named group.

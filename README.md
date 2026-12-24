@@ -185,6 +185,13 @@ generic words, which Africell filters. Clear `SMS_ALLOWED_NUMBERS` so real patie
 
 Billing currency is set in `src/lib/money.ts` (default `SLE`).
 
+## Mobile apps
+
+`mobile/` holds the Android and iOS apps: one app for every role. It's a Capacitor shell around the
+deployed site, with push notifications (incoming calls, chat, bell notifications), camera,
+microphone and location. A web deploy updates the apps too. See [mobile/README.md](mobile/README.md)
+for building, push setup (`FCM_SERVICE_ACCOUNT`, `APNS_*`) and store releases.
+
 ## Setup
 
 1. Create a PostgreSQL database and fill in `.env` (see `.env.example`):

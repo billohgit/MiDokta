@@ -2,9 +2,11 @@ import "server-only";
 
 import { type NotificationType, Role, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { pushConfigured, queuePush } from "@/lib/push";
 import { PORTAL_BASE } from "@/lib/roles";
 
 type NotificationInput = { type: NotificationType; title: string; body?: string; link?: string };
+type NotificationRow = NotificationInput & { userId: string; dedupeKey?: string };
 
 /**
  * Placeholder for the recipient's own portal root in a notification link, so one
@@ -14,20 +16,37 @@ type NotificationInput = { type: NotificationType; title: string; body?: string;
  */
 export const PORTAL_TOKEN = "{portal}";
 
+/** Also sends each new notification to the recipient's phone, if they use the mobile app. */
+function pushRows(rows: NotificationRow[]) {
+  queuePush(rows.map((r) => ({ userId: r.userId, title: r.title, body: r.body, link: r.link })));
+}
+
+/**
+ * Of rows about to be created with `skipDuplicates`, the ones that don't exist yet, so only those are
+ * pushed: alerts like low stock are re-sent on every trigger and mustn't buzz phones each time.
+ */
+export async function newRowsOnly<T extends { dedupeKey?: string }>(rows: T[]): Promise<T[]> {
+  if (!pushConfigured() || rows.length === 0) return [];
+  const keys = rows.map((r) => r.dedupeKey).filter((k): k is string => !!k);
+  const existing = await prisma.notification.findMany({ where: { dedupeKey: { in: keys } }, select: { dedupeKey: true } });
+  const seen = new Set(existing.map((e) => e.dedupeKey));
+  return rows.filter((r) => !r.dedupeKey || !seen.has(r.dedupeKey));
+}
+
 /** Sends a notification to specific users, skipping `exceptUserId` (usually whoever triggered it). */
 export async function notifyUsers(userIds: (string | null | undefined)[], n: NotificationInput, exceptUserId?: string) {
   const ids = [...new Set(userIds.filter((id): id is string => !!id && id !== exceptUserId))];
   if (ids.length === 0) return;
 
+  let rows: NotificationRow[];
   if (!n.link?.includes(PORTAL_TOKEN)) {
-    await prisma.notification.createMany({ data: ids.map((userId) => ({ userId, ...n })) });
-    return;
+    rows = ids.map((userId) => ({ userId, ...n }));
+  } else {
+    const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, role: true } });
+    rows = users.map((u) => ({ ...n, userId: u.id, link: n.link!.split(PORTAL_TOKEN).join(PORTAL_BASE[u.role] ?? "") }));
   }
-
-  const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, role: true } });
-  await prisma.notification.createMany({
-    data: users.map((u) => ({ ...n, userId: u.id, link: n.link!.split(PORTAL_TOKEN).join(PORTAL_BASE[u.role] ?? "") })),
-  });
+  await prisma.notification.createMany({ data: rows });
+  pushRows(rows);
 }
 
 /** Sends a notification to every active user with one of the given roles. */
@@ -45,15 +64,15 @@ export async function notifyUsersOnce(userIds: (string | null | undefined)[], n:
   const ids = [...new Set(userIds.filter((id): id is string => !!id))];
   if (ids.length === 0) return 0;
   const users = await prisma.user.findMany({ where: { id: { in: ids }, isActive: true }, select: { id: true, role: true } });
-  const { count } = await prisma.notification.createMany({
-    data: users.map((u) => ({
-      ...n,
-      userId: u.id,
-      link: n.link?.split(PORTAL_TOKEN).join(PORTAL_BASE[u.role] ?? ""),
-      dedupeKey: `${key}:${u.id}`,
-    })),
-    skipDuplicates: true,
-  });
+  const rows: NotificationRow[] = users.map((u) => ({
+    ...n,
+    userId: u.id,
+    link: n.link?.split(PORTAL_TOKEN).join(PORTAL_BASE[u.role] ?? ""),
+    dedupeKey: `${key}:${u.id}`,
+  }));
+  const fresh = await newRowsOnly(rows);
+  const { count } = await prisma.notification.createMany({ data: rows, skipDuplicates: true });
+  pushRows(fresh);
   return count;
 }
 
@@ -68,23 +87,24 @@ export async function notifyRolesOnce(roles: Role[], n: NotificationInput, key: 
   });
   if (users.length === 0) return;
 
-  await prisma.notification.createMany({
-    data: users.map((u) => ({
-      ...n,
-      userId: u.id,
-      link: n.link?.split(PORTAL_TOKEN).join(PORTAL_BASE[u.role] ?? ""),
-      // The key is unique across all notifications, so it has to include the recipient.
-      dedupeKey: `${key}:${u.id}`,
-    })),
-    skipDuplicates: true,
-  });
+  const rows: NotificationRow[] = users.map((u) => ({
+    ...n,
+    userId: u.id,
+    link: n.link?.split(PORTAL_TOKEN).join(PORTAL_BASE[u.role] ?? ""),
+    // The key is unique across all notifications, so it has to include the recipient.
+    dedupeKey: `${key}:${u.id}`,
+  }));
+  const fresh = await newRowsOnly(rows);
+  await prisma.notification.createMany({ data: rows, skipDuplicates: true });
+  pushRows(fresh);
 }
 
 const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Creates "appointment starting soon" reminders for a doctor's confirmed appointments
- * in the next 24 hours. Idempotent thanks to the unique dedupe key.
+ * in the next 24 hours. Idempotent thanks to the unique dedupe key. These are made while the
+ * doctor is already looking at the portal, so they aren't pushed.
  */
 export async function ensureReminders(user: User) {
   if (user.role !== Role.DOCTOR) return;

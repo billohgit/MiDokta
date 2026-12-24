@@ -6,3 +6,5 @@ uploads
 !.env.example
 node_modules
 .next
+# The Android/iOS shells are built locally, not on Vercel.
+/mobile

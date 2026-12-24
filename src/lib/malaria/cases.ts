@@ -4,6 +4,7 @@ import { Prisma, Role, type MalariaCase, type MalariaTestType, type User } from 
 import { prisma } from "@/lib/prisma";
 import { PORTAL_TOKEN, notifyRoles, notifyUsers, notifyUsersOnce } from "@/lib/notifications";
 import { queueSms } from "@/lib/sms";
+import { queuePush } from "@/lib/push";
 import { SMS_BRAND } from "@/lib/sms/templates";
 import { type LatLng, directionsUrl, distanceKm, formatDistance } from "@/lib/geo";
 import { areaAt, nearbyMapPharmacies, nearestHospitals } from "@/lib/omega/hospitals";
@@ -483,10 +484,10 @@ export async function sendCampaign(m: { body: string; district: string | null; i
     data: { body: m.body, district: m.district, inApp: m.inApp, sms: m.sms, recipients: patients.length, automatic: m.automatic ?? false, sentById: m.sentBy?.id },
   });
   if (m.inApp && patients.length) {
-    await prisma.notification.createMany({
-      data: patients.map((p) => ({ userId: p.id, type: "GENERAL" as const, title: "Malaria prevention", body: m.body, link: "/patient/malaria", dedupeKey: `malaria-campaign:${campaign.id}:${p.id}` })),
-      skipDuplicates: true,
-    });
+    const rows = patients.map((p) => ({ userId: p.id, type: "GENERAL" as const, title: "Malaria prevention", body: m.body, link: "/patient/malaria", dedupeKey: `malaria-campaign:${campaign.id}:${p.id}` }));
+    await prisma.notification.createMany({ data: rows, skipDuplicates: true });
+    // A new campaign: every row is new, so all of them go to phones too.
+    queuePush(rows.map((r) => ({ userId: r.userId, title: r.title, body: r.body, link: r.link })));
   }
   let smsQueued = 0;
   if (m.sms && patients.length) {

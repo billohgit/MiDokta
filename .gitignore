@@ -1,6 +1,20 @@
 node_modules
 .next
 out
+
+# Mobile build outputs (the native projects themselves are committed)
+mobile/android/.gradle
+mobile/android/build
+mobile/android/app/build
+mobile/android/app/google-services.json
+mobile/android/local.properties
+mobile/android/*.keystore
+mobile/android/keystore.properties
+mobile/*.apk
+mobile/*.aab
+mobile/ios/App/build
+mobile/ios/DerivedData
+mobile/ios/App/App/GoogleService-Info.plist
 .env
 *.tsbuildinfo
 next-env.d.ts
@@ -16,3 +30,6 @@ uploads
 .agents
 .claude
 skills-lock.json
+
+.vercel
+.env*
