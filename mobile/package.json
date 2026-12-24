@@ -1,0 +1,27 @@
+{
+  "name": "mi-dokta-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mi Dokta Android and iOS apps: a native shell around the deployed web app, with push notifications, camera, microphone and location.",
+  "scripts": {
+    "sync": "cap sync",
+    "assets": "capacitor-assets generate --iconBackgroundColor #ffffff --splashBackgroundColor #ffffff",
+    "android": "cap open android",
+    "ios": "cap open ios",
+    "run:android": "cap run android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/push-notifications": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1",
+    "typescript": "^5.9.3"
+  }
+}

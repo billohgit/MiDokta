@@ -5,8 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
 import { CHAT_ROLES, allowedContactIds, directKey, isParticipant, toChatMessage } from "@/lib/chat";
 import { isUniqueViolation } from "@/lib/form";
-import { PORTAL_ROLES } from "@/lib/roles";
+import { PORTAL_BASE, PORTAL_ROLES } from "@/lib/roles";
 import { queueSms } from "@/lib/sms";
+import { queuePush } from "@/lib/push";
 import { SMS_BRAND, gsmSafe } from "@/lib/sms/templates";
 import { checkAttachment, kindOf } from "@/lib/chat-attachments";
 import {
@@ -90,6 +91,20 @@ export async function sendMessage(
       sentById: me.id,
       messageId: message.id,
     }))
+  );
+
+  // Everyone else in the conversation who has the app gets it on their phone.
+  queuePush(
+    conversation.participants
+      .filter((p) => p.userId !== me.id)
+      .map((p) => ({
+        userId: p.userId,
+        title: conversation.isGroup ? `${from} · ${conversation.title}` : from,
+        body: text || (kind === "video" ? "Sent a video" : "Sent a photo"),
+        link: `${PORTAL_BASE[p.user.role] ?? ""}/chat?c=${conversationId}`,
+        channel: "chat" as const,
+        tag: `chat:${conversationId}`,
+      }))
   );
 
   const summary = smsRecipients.length

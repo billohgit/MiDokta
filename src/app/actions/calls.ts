@@ -4,7 +4,8 @@ import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/auth";
 import { type ActionResult, DENIED, fail } from "@/lib/form";
-import { CALL_ROLES } from "@/lib/roles";
+import { CALL_ROLES, PORTAL_BASE } from "@/lib/roles";
+import { queuePush } from "@/lib/push";
 import {
   NOT_SET_UP,
   callName,
@@ -55,6 +56,18 @@ export async function startCall(calleeId: string, appointmentId?: string): Promi
   const call = await prisma.call.create({
     data: { callerId: me.id, calleeId: callee.id, appointmentId: visitId, ...room },
   });
+  // Rings their phone even when the app is closed; tapping it opens the call screen to answer.
+  queuePush([
+    {
+      userId: callee.id,
+      title: "Incoming video call",
+      body: `${callName(me)} is calling you`,
+      link: `${PORTAL_BASE[callee.role] ?? ""}/calls/${call.id}`,
+      channel: "calls",
+      tag: `call:${call.id}`,
+      urgent: true,
+    },
+  ]);
   return { ok: true, id: call.id };
 }
 
